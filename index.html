@@ -940,6 +940,7 @@ let bobPhase = 0;
 let pendingPitch = 0;
 let pendingYaw = 0;
 let accumulatedPitch = 0;
+let accumulatedYaw = 0;
 let shotCount = 0;
 let timeSinceLastShot = 999;
 let fireTime = 0;          // 连续开火累计时间 (ms)，驱动后坐力曲线
@@ -1558,9 +1559,14 @@ function update(dt) {
   if (dYaw !== 0) yawObject.rotation.y += dYaw;
   if (dPitch !== 0) pitchObject.rotation.x += dPitch;
 
-  // 压枪抵消（防压过头核心）
-  if (dPitch < 0 && accumulatedPitch > 0) {
-    accumulatedPitch = Math.max(0, accumulatedPitch + dPitch);
+  // 压枪抵消：鼠标反向移动时抵扣对应轴的后坐，不越过零位
+  if (dPitch !== 0 && accumulatedPitch !== 0 && Math.sign(dPitch) !== Math.sign(accumulatedPitch)) {
+    const nextPitch = accumulatedPitch + dPitch;
+    accumulatedPitch = Math.sign(nextPitch) === Math.sign(accumulatedPitch) ? nextPitch : 0;
+  }
+  if (dYaw !== 0 && accumulatedYaw !== 0 && Math.sign(dYaw) !== Math.sign(accumulatedYaw)) {
+    const nextYaw = accumulatedYaw + dYaw;
+    accumulatedYaw = Math.sign(nextYaw) === Math.sign(accumulatedYaw) ? nextYaw : 0;
   }
 
   /* ---- 12.2 开火节奏 ---- */
@@ -1594,17 +1600,25 @@ function update(dt) {
     pitchObject.rotation.x += stepP;
     yawObject.rotation.y += stepY;
     accumulatedPitch += stepP;
+    accumulatedYaw += stepY;
     pendingPitch -= stepP;
     pendingYaw -= stepY;
   }
 
-  /* ---- 12.4 自动回正 ---- */
+  /* ---- 12.4 自动回正（垂直 + 水平） ---- */
   if (!firing && timeSinceLastShot * 1000 > CONFIG.recoil.recoveryDelay) {
     shotCount = 0;
-    if (accumulatedPitch > 1e-5) {
+    if (Math.abs(accumulatedPitch) > 1e-5) {
       const recoverStep = accumulatedPitch * (1 - Math.exp(-CONFIG.recoil.recoverySpeed * dt));
       pitchObject.rotation.x -= recoverStep;
-      accumulatedPitch = Math.max(0, accumulatedPitch - recoverStep);
+      accumulatedPitch -= recoverStep;
+      if (Math.abs(accumulatedPitch) < 1e-6) accumulatedPitch = 0;
+    }
+    if (Math.abs(accumulatedYaw) > 1e-5) {
+      const recoverStepY = accumulatedYaw * (1 - Math.exp(-CONFIG.recoil.recoverySpeed * dt));
+      yawObject.rotation.y -= recoverStepY;
+      accumulatedYaw -= recoverStepY;
+      if (Math.abs(accumulatedYaw) < 1e-6) accumulatedYaw = 0;
     }
   }
 

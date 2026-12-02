@@ -218,7 +218,7 @@ dPitch    =  frameDY * sens
 
 ## 6. 后坐力（注入式）
 
-状态：`pendingPitch`、`pendingYaw`、`accumulatedPitch`、`shotCount`、`timeSinceLastShot`、`fireCooldown`。
+状态：`pendingPitch`、`pendingYaw`、`accumulatedPitch`、`accumulatedYaw`、`shotCount`、`timeSinceLastShot`、`fireCooldown`。
 
 开火节奏：`fireCooldown = 60 / rpm`；按住左键且冷却结束时触发 `fireShot()`。
 
@@ -252,9 +252,9 @@ fireTime      = min(1000, fireTime + curveStep)
 
 每帧顺序：
 
-1. 玩家鼠标输入写入 `yawObject.rotation.y` / `pitchObject.rotation.x`；向下压枪优先抵扣 `accumulatedPitch`。
-2. 注入：`alpha = 1 - exp(-kickSnappiness * dt)`，`step = pending * alpha` 加到相机与 `accumulatedPitch`，并从 pending 扣除。
-3. 回正：未开火且 `timeSinceLastShot * 1000 > recoveryDelay`（`recoveryDelay` 单位 ms）时 `shotCount = 0`，`accumulatedPitch` 按 `recoverySpeed` 指数衰减并同步扣除 `pitchObject.rotation.x`。
+1. 玩家鼠标输入写入 `yawObject.rotation.y` / `pitchObject.rotation.x`；鼠标反向移动时抵扣对应轴的后坐（`accumulatedPitch` / `accumulatedYaw`），不越过零位。
+2. 注入：`alpha = 1 - exp(-kickSnappiness * dt)`，`step = pending * alpha` 加到相机与 `accumulatedPitch` / `accumulatedYaw`，并从 pending 扣除。
+3. 回正：未开火且 `timeSinceLastShot * 1000 > recoveryDelay`（`recoveryDelay` 单位 ms）时 `shotCount = 0`，`accumulatedPitch` 与 `accumulatedYaw` 同时按 `recoverySpeed` 指数衰减，并同步扣除相机 pitch / yaw。
 4. 俯仰再次 clamp。
 
 ---
