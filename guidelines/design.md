@@ -124,9 +124,9 @@
     "kickPitch": 0.06,
     "kickYaw": 0.02,
     "kickRoll": 0.03,
-    "randomPitch": 0.008,
-    "randomYaw": 0.009,
-    "randomRoll": 0.012,
+    "randomPitch": 0.003,
+    "randomYaw": 0.003,
+    "randomRoll": 0.002,
     "kickTime": 30,
     "returnTime": 160,
     "recenterDelay": 300,
@@ -136,7 +136,7 @@
     "swayMax": 0.04,
     "bobFreq": 10,
     "bobAmp": 0.011,
-    "fovPunch": 0.5
+    "fovPunch": 2.9
   }
 }
 ```

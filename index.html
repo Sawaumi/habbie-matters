@@ -227,9 +227,9 @@ const DEFAULT_CONFIG = {
     kickPitch: 0.06,         // 枪体俯仰后座 (rad，向上)
     kickYaw: 0.02,           // 枪体偏航后座 (rad，随机左右)
     kickRoll: 0.03,          // 枪体滚转后座 (rad，随机左右)
-    randomPitch: 0.008,      // 俯仰随机扰动范围 (rad/发，累积不回归)
-    randomYaw: 0.009,        // 偏航随机扰动范围 (rad/发)
-    randomRoll: 0.012,       // 滚转随机扰动范围 (rad/发)
+    randomPitch: 0.003,      // 俯仰随机扰动范围 (rad/发，累积不回归)
+    randomYaw: 0.003,        // 偏航随机扰动范围 (rad/发)
+    randomRoll: 0.002,       // 滚转随机扰动范围 (rad/发)
     kickTime: 30,            // 后座上升（到达峰值）用时 (ms)
     returnTime: 160,         // 后座回归零位用时 (ms)
     recenterDelay: 300,      // 停火后开始回正的延迟 (ms)
@@ -239,7 +239,7 @@ const DEFAULT_CONFIG = {
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
     bobAmp: 0.011,           // 步频晃动幅度
-    fovPunch: 0.5            // 开火瞬间 FOV 扩张度数
+    fovPunch: 2.9            // 开火瞬间 FOV 扩张度数
   }
 };
 const CONFIG = structuredClone(DEFAULT_CONFIG);
