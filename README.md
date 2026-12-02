@@ -74,7 +74,12 @@ index.html            # 全部 HTML / CSS / JS（唯一需要修改的文件）
 guidelines/fps.md     # 原始需求与手感规范
 README.md             # 本文件
 AGENTS.md             # 给 AI / 自动化 agent 的项目约束
+handoff.final.md      # 当前阶段交接文档（新会话 / 新设备先读）
 ```
+
+## 接手已有工作
+
+新会话或新设备先读 `handoff.final.md`：它记录当前状态、环境差异和下一步；需要时再按本文件的运行/部署步骤操作、按 `guidelines/fps.md` 修改手感。
 
 ## 注意
 
