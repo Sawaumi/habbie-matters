@@ -40,67 +40,103 @@
     "standHeight": 1.7,
     "crouchHeight": 1.1,
     "crouchLerpSpeed": 14,
-    "strafeTiltMax": 0.022,
+    "strafeTiltMax": 0.02,
     "strafeTiltSpeed": 10
   },
   "aim": {
-    "hipSensitivity": 0.0012,
-    "hipFov": 68,
-    "adsFov": 44,
-    "adsLerpSpeed": 12,
+    "hipSensitivity": 0.0011,
+    "hipFov": 105,
+    "adsFov": 45,
+    "adsLerpSpeed": 10,
     "adsMode": "toggle",
-    "holoBulletFollow": 0.65,
-    "hipBulletFollow": 0.35,
-    "holoRingDist": 15
+    "holoBulletFollow": 1,
+    "hipBulletFollow": 1,
+    "holoRingDist": 60
   },
   "recoil": {
     "rpm": 650,
-    "firstShotMult": 1.35,
-    "verticalKick": 0.017,
+    "firstShotMult": 1.85,
+    "verticalKick": 0.008,
     "verticalRandom": 0.004,
-    "horizontalRange": 0.004,
-    "horizontalFixed": 0.0015,
-    "kickSnappiness": 19,
-    "recoveryDelay": 100,
+    "horizontalRange": 0.002,
+    "horizontalFixed": -0.007,
+    "kickSnappiness": 9,
+    "recoveryDelay": 50,
     "recoverySpeed": 11.5,
-    "crouchMult": 0.72,
-    "adsMult": 0.85,
+    "crouchMult": 1,
+    "adsMult": 1,
     "smoothingEnabled": false,
     "smoothingThreshold": 4,
-    "smoothingMult": 0.55,
-    "curveStep": 100,
-    "curveDecay": 500,
+    "smoothingMult": 1,
+    "curveStep": 50,
+    "curveDecay": 2000,
     "vertCurve": [
-      { "t": 0, "v": 1.0 },
-      { "t": 350, "v": 1.15 },
-      { "t": 700, "v": 1.3 },
-      { "t": 1000, "v": 1.45 }
+      {
+        "t": 0,
+        "v": 1.858629
+      },
+      {
+        "t": 241.504876,
+        "v": 1.308168
+      },
+      {
+        "t": 441.747581,
+        "v": 1.6641
+      },
+      {
+        "t": 601.941746,
+        "v": 0.748846
+      },
+      {
+        "t": 785.497559,
+        "v": 1.05393
+      },
+      {
+        "t": 999.089778,
+        "v": 0.697998
+      }
     ],
     "horizCurve": [
-      { "t": 0, "v": 1.0 },
-      { "t": 350, "v": 1.08 },
-      { "t": 700, "v": 1.16 },
-      { "t": 1000, "v": 1.24 }
+      {
+        "t": 0,
+        "v": -0.293527
+      },
+      {
+        "t": 178.094686,
+        "v": 0.265795
+      },
+      {
+        "t": 304.915066,
+        "v": 1.486134
+      },
+      {
+        "t": 358.313121,
+        "v": 0.520032
+      },
+      {
+        "t": 518.507285,
+        "v": 0.1641
+      }
     ]
   },
   "viewmodel": {
-    "kickZ": 0.04,
+    "kickZ": 0.055,
     "kickPitch": 0.06,
     "kickYaw": 0.02,
     "kickRoll": 0.03,
     "randomPitch": 0.008,
     "randomYaw": 0.009,
     "randomRoll": 0.012,
-    "kickTime": 60,
-    "returnTime": 140,
+    "kickTime": 30,
+    "returnTime": 160,
     "recenterDelay": 300,
-    "adsKickScale": 0.15,
-    "swayAmount": 0.0028,
-    "swayRotAmount": 0.005,
+    "adsKickScale": 0.08,
+    "swayAmount": 0.0024,
+    "swayRotAmount": 0.003,
     "swayMax": 0.04,
     "bobFreq": 10,
-    "bobAmp": 0.019,
-    "fovPunch": 0.6
+    "bobAmp": 0.011,
+    "fovPunch": 0.5
   }
 }
 ```

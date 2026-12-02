@@ -176,67 +176,70 @@ const DEFAULT_CONFIG = {
     standHeight: 1.7,        // 站立相机高度
     crouchHeight: 1.1,       // 下蹲相机高度
     crouchLerpSpeed: 14.0,   // 下蹲过渡速度
-    strafeTiltMax: 0.022,    // 左右平移相机 Z 轴倾斜弧度 (~1.25°)
+    strafeTiltMax: 0.02,     // 左右平移相机 Z 轴倾斜弧度 (~1.15°)
     strafeTiltSpeed: 10.0
   },
   aim: {
-    hipSensitivity: 0.0012,  // 基础鼠标灵敏度 (rad/px)
-    hipFov: 68,
-    adsFov: 44,
-    adsLerpSpeed: 12.0,      // 开镜速度
+    hipSensitivity: 0.0011,  // 基础鼠标灵敏度 (rad/px)
+    hipFov: 105,
+    adsFov: 45,
+    adsLerpSpeed: 10.0,      // 开镜速度
     adsMode: 'toggle',       // 开镜模式：hold = 按住右键，toggle = 按一下切换
-    holoBulletFollow: 0.65,  // 开镜时子弹跟随全息瞄点的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
-    hipBulletFollow: 0.35,   // 腰射时子弹跟随枪体指向的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
-    holoRingDist: 15         // 全息外圈成像距离 (m)，调整时按比例缩放保持视觉大小
+    holoBulletFollow: 1.0,   // 开镜时子弹跟随全息瞄点的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
+    hipBulletFollow: 1.0,    // 腰射时子弹跟随枪体指向的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
+    holoRingDist: 60         // 全息外圈成像距离 (m)，调整时按比例缩放保持视觉大小
   },
   recoil: {
     rpm: 650,                // 射速 (发/分钟)
-    firstShotMult: 1.35,     // 首发射击后坐力倍率
-    verticalKick: 0.017,     // 单发垂直上跳 (rad)
+    firstShotMult: 1.85,     // 首发射击后坐力倍率
+    verticalKick: 0.008,     // 单发垂直上跳 (rad)
     verticalRandom: 0.004,   // 垂直随机量 (rad，叠加在 verticalKick 上)
-    horizontalRange: 0.004,  // 单发水平随机偏移幅度 (rad)
-    horizontalFixed: 0.0015, // 固定水平后坐 (rad，带符号)
-    kickSnappiness: 19.0,    // 后坐力注入速度（越大越脆）
-    recoveryDelay: 100,      // 停火后开始回正的延迟 (ms)
+    horizontalRange: 0.002,  // 单发水平随机偏移幅度 (rad)
+    horizontalFixed: -0.007, // 固定水平后坐 (rad，带符号)
+    kickSnappiness: 9.0,     // 后坐力注入速度（越大越脆）
+    recoveryDelay: 50,       // 停火后开始回正的延迟 (ms)
     recoverySpeed: 11.5,     // 自动回正速度
-    crouchMult: 0.72,        // 下蹲后坐力倍率
-    adsMult: 0.85,           // 开镜后坐力倍率
+    crouchMult: 1.0,         // 下蹲后坐力倍率
+    adsMult: 1.0,            // 开镜后坐力倍率
     smoothingEnabled: false, // 跟枪减抖总开关（false = 关闭机制）
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
-    smoothingMult: 0.55,     // 触发跟枪减抖时的水平后坐力倍率
-    curveStep: 100,          // 每次开火增加的开火时间 (ms)
-    curveDecay: 500,         // 不开火时每秒减少的开火时间 (ms/s)
+    smoothingMult: 1.0,      // 触发跟枪减抖时的水平后坐力倍率
+    curveStep: 50,           // 每次开火增加的开火时间 (ms)
+    curveDecay: 2000,        // 不开火时每秒减少的开火时间 (ms/s)
     vertCurve: [             // 垂直后坐倍率曲线（开火时间 ms → 倍率，标准值 ±1）
-      { t: 0, v: 1.0 },
-      { t: 350, v: 1.15 },
-      { t: 700, v: 1.3 },
-      { t: 1000, v: 1.45 }
+      { t: 0, v: 1.858629 },
+      { t: 241.504876, v: 1.308168 },
+      { t: 441.747581, v: 1.664100 },
+      { t: 601.941746, v: 0.748846 },
+      { t: 785.497559, v: 1.053930 },
+      { t: 999.089778, v: 0.697998 }
     ],
     horizCurve: [            // 水平后坐倍率曲线
-      { t: 0, v: 1.0 },
-      { t: 350, v: 1.08 },
-      { t: 700, v: 1.16 },
-      { t: 1000, v: 1.24 }
+      { t: 0, v: -0.293527 },
+      { t: 178.094686, v: 0.265795 },
+      { t: 304.915066, v: 1.486134 },
+      { t: 358.313121, v: 0.520032 },
+      { t: 518.507285, v: 0.164100 }
     ]
   },
   viewmodel: {
-    kickZ: 0.04,             // 枪身后座位移 (m)
+    kickZ: 0.055,            // 枪身后座位移 (m)
     kickPitch: 0.06,         // 枪体俯仰后座 (rad，向上)
     kickYaw: 0.02,           // 枪体偏航后座 (rad，随机左右)
     kickRoll: 0.03,          // 枪体滚转后座 (rad，随机左右)
     randomPitch: 0.008,      // 俯仰随机扰动范围 (rad/发，累积不回归)
     randomYaw: 0.009,        // 偏航随机扰动范围 (rad/发)
     randomRoll: 0.012,       // 滚转随机扰动范围 (rad/发)
-    kickTime: 60,            // 后座上升（到达峰值）用时 (ms)
-    returnTime: 140,         // 后座回归零位用时 (ms)
+    kickTime: 30,            // 后座上升（到达峰值）用时 (ms)
+    returnTime: 160,         // 后座回归零位用时 (ms)
     recenterDelay: 300,      // 停火后开始回正的延迟 (ms)
-    adsKickScale: 0.15,      // ADS 时枪模扰动保留比例（瞄具回中，仅留微小扰动）
-    swayAmount: 0.0028,      // 甩枪惯性幅度
-    swayRotAmount: 0.005,    // 甩枪时枪模的偏转角幅度（带动机瞄在画面内偏转）
+    adsKickScale: 0.08,      // ADS 时枪模扰动保留比例（瞄具回中，仅留微小扰动）
+    swayAmount: 0.0024,      // 甩枪惯性幅度
+    swayRotAmount: 0.003,    // 甩枪时枪模的偏转角幅度（带动机瞄在画面内偏转）
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
-    bobAmp: 0.019,           // 步频晃动幅度
-    fovPunch: 0.6            // 开火瞬间 FOV 扩张度数
+    bobAmp: 0.011,           // 步频晃动幅度
+    fovPunch: 0.5            // 开火瞬间 FOV 扩张度数
   }
 };
 const CONFIG = structuredClone(DEFAULT_CONFIG);
