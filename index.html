@@ -31,6 +31,26 @@
   #crosshair .left  { width: 9px; height: 2px; left: calc(-1 * var(--gap) - 9px); top: -1px; }
   #crosshair .right { width: 9px; height: 2px; left: var(--gap); top: -1px; }
 
+  /* ---------- true-sight prediction dot ---------- */
+  #truesight-dot {
+    position: fixed; left: 0; top: 0; width: 5px; height: 5px;
+    margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+    background: #ffb347; box-shadow: 0 0 5px rgba(255, 150, 50, .95);
+    opacity: 0; z-index: 12; pointer-events: none;
+    transition: opacity .08s linear;
+  }
+
+  /* ---------- braced tag ---------- */
+  #braced-tag {
+    position: fixed; left: 50%; top: 50%; margin: 26px 0 0 24px;
+    padding: 2px 6px; border: 1px solid rgba(110, 230, 160, .55);
+    border-radius: 3px; background: rgba(8, 22, 15, .72);
+    color: #7df0ab; font-size: 10px; letter-spacing: .12em;
+    opacity: 0; z-index: 12; pointer-events: none;
+    transition: opacity .12s linear;
+  }
+  #braced-tag.show { opacity: 1; }
+
   /* ---------- hitmarker ---------- */
   #hitmarker {
     position: fixed; left: 50%; top: 50%; width: 0; height: 0;
@@ -68,6 +88,29 @@
     text-transform: none; color: rgba(190, 210, 230, .55);
   }
 
+  /* ---------- telemetry ---------- */
+  #telemetry {
+    position: fixed; left: 16px; top: 16px; z-index: 15;
+    min-width: 340px; padding: 9px 13px;
+    background: linear-gradient(180deg, rgba(7, 13, 20, .82), rgba(7, 13, 20, .62));
+    border: 1px solid rgba(90, 140, 190, .28);
+    border-left: 2px solid rgba(255, 177, 71, .65);
+    border-radius: 4px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 10.5px; line-height: 1.85; color: #cfe0f2;
+    pointer-events: none;
+    letter-spacing: .02em;
+  }
+  #telemetry.hidden { display: none; }
+  #telemetry .t-key {
+    display: inline-block; min-width: 112px;
+    color: rgba(130, 165, 195, .82); letter-spacing: .06em;
+  }
+  #telemetry .t-val { color: #eaf4ff; }
+  #telemetry .t-val.green { color: #7df0ab; }
+  #telemetry .t-val.amber { color: #ffc266; }
+  #telemetry .t-val.red { color: #ff7a7a; }
+
   /* ---------- hint ---------- */
   #hint {
     position: fixed; inset: 0; z-index: 20; pointer-events: none;
@@ -96,13 +139,91 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  .lil-gui.root { z-index: 30; }
+  /* ---------- TACTI-CADE tuner panel ---------- */
+  #tacticade-tuner-panel {
+    position: fixed; top: 12px; right: 12px; z-index: 60;
+    width: 360px; max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(9, 15, 23, .97), rgba(7, 12, 18, .97));
+    border: 1px solid rgba(90, 145, 200, .42);
+    border-radius: 6px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .55);
+    color: #dfeaf6; font-size: 11px;
+  }
+  #tacticade-tuner-panel.hidden { display: none; }
+  .tt-head {
+    display: flex; align-items: center; gap: 5px;
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(90, 145, 200, .28);
+  }
+  .tt-title {
+    flex: 1; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .14em; color: #9fd0ff;
+  }
+  .tt-head button {
+    appearance: none; border: 1px solid rgba(100, 155, 210, .35);
+    background: rgba(18, 30, 43, .9); color: #cfe3f8;
+    border-radius: 3px; padding: 3px 7px; font-size: 10px;
+    letter-spacing: .04em; cursor: pointer;
+    font-family: inherit;
+  }
+  .tt-head button:hover { background: rgba(34, 57, 80, .95); color: #fff; }
+  .tt-body { overflow-y: auto; padding: 3px 8px 8px; min-height: 0; }
+  .tt-body.collapsed { display: none; }
+  .tt-body::-webkit-scrollbar { width: 8px; }
+  .tt-body::-webkit-scrollbar-thumb {
+    background: rgba(90, 140, 190, .4); border-radius: 4px;
+  }
+  .tt-group {
+    margin: 6px 0; border: 1px solid rgba(80, 125, 170, .26);
+    border-radius: 4px; overflow: hidden;
+    background: rgba(12, 20, 30, .55);
+  }
+  .tt-group-head {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 6px 8px; cursor: pointer;
+    border: 0; background: rgba(20, 34, 49, .85); color: #cfe5ff;
+    font-family: inherit; text-align: left;
+  }
+  .tt-group-head:hover { background: rgba(29, 48, 68, .95); }
+  .tt-group-head .cn { font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+  .tt-group-head .en { font-size: 9.5px; letter-spacing: .1em; color: #7995ae; }
+  .tt-group-head::before {
+    content: "▸"; color: #7fb6e8; font-size: 10px; width: 9px;
+  }
+  .tt-group.open .tt-group-head::before { content: "▾"; }
+  .tt-group-body { display: none; padding: 4px 8px 7px; }
+  .tt-group.open .tt-group-body { display: block; }
+  .tt-row { margin: 7px 0; }
+  .tt-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .tt-name { color: #cfe2f5; }
+  .tt-key {
+    color: #6f8aa3; font-family: ui-monospace, Consolas, monospace;
+    font-size: 9.5px; white-space: nowrap;
+  }
+  .tt-controls { display: flex; align-items: center; gap: 6px; }
+  .tt-controls input[type="range"] {
+    flex: 1; min-width: 0; height: 15px; margin: 0;
+    accent-color: #4da3ff; cursor: pointer;
+  }
+  .tt-controls input[type="number"] {
+    width: 66px; flex: none; padding: 2px 4px;
+    background: #0a1018; color: #e8f2ff;
+    border: 1px solid #2a3a4c; border-radius: 3px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 10px;
+  }
+  .tt-controls input[type="number"]:focus {
+    outline: 1px solid #4da3ff; border-color: #4da3ff;
+  }
+  .tt-check { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+  .tt-check input { accent-color: #4da3ff; }
+  .tt-check .tt-name { font-size: 11px; }
 </style>
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "lil-gui": "https://unpkg.com/lil-gui@0.19.2/dist/lil-gui.esm.min.js"
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
   }
 }
 </script>
@@ -116,75 +237,150 @@
     <span class="ch left"></span>
     <span class="ch right"></span>
   </div>
+  <div id="truesight-dot"></div>
+  <div id="braced-tag">BRACED</div>
   <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
   <div id="status">
     <div class="line1"><span id="stance">STAND</span><span class="sep">·</span><span id="aimstate">HIP</span></div>
-    <div class="line2">WASD 移动 · CTRL / C 下蹲 · 左键 开火 · 右键 开镜 · ESC 解锁鼠标</div>
+    <div class="line2">WASD 移动 · CTRL/C 下蹲 · 左键 开火 · 右键 开镜 · V 战术侧瞄 · R 换弹 · TAB 面板</div>
   </div>
 </div>
 
+<div id="telemetry">
+  <div><span class="t-key">STANCE</span><span class="t-val" id="tm-stance">HIPFIRE</span></div>
+  <div><span class="t-key">CONTEXT</span><span class="t-val" id="tm-context">FREE</span></div>
+  <div><span class="t-key">SIGHT OFFSET</span><span class="t-val" id="tm-sight">ΔX 0.0 px, ΔY 0.0 px</span></div>
+  <div><span class="t-key">SPRING VEL</span><span class="t-val" id="tm-spring">0 °/s</span></div>
+  <div><span class="t-key">AMMO / RELOAD</span><span class="t-val" id="tm-ammo">30 / 30 [READY]</span></div>
+</div>
+
 <div id="hint">
-  <div class="kicker">WEBGL FPS · FEEL PROTOTYPE</div>
+  <div class="kicker">TACTI-CADE · TRUE-SIGHT PROTOTYPE</div>
   <div class="title">点击画面锁定鼠标</div>
   <div class="rule"></div>
-  <div class="sub">左键 开火 · 右键 开镜 · WASD 移动 · CTRL / C 下蹲</div>
-  <div class="dim">ESC 解锁鼠标后可拖拽右上角滑块实时调参</div>
+  <div class="sub">左键 开火 · 右键 开镜 · V 战术侧瞄 · R 换弹（双击极速）· WASD 移动 · CTRL/C 下蹲</div>
+  <div class="dim">TAB / F1 开关调参面板 · ALT 或点击面板解锁鼠标</div>
 </div>
 
 <div id="toast"></div>
+<div id="tacticade-tuner-panel"></div>
 
 <script type="module">
 import * as THREE from 'three';
-import { GUI } from 'lil-gui';
+
+const DEG = Math.PI / 180;
+const clamp = THREE.MathUtils.clamp;
+const lerp = THREE.MathUtils.lerp;
 
 /* =====================================================================
-   1. 全局配置（唯一数据源）
+   1. 全局可调配置（唯一数据源）
    ===================================================================== */
-const DEFAULT_CONFIG = {
+window.WEAPON_CONFIG = {
+  // === 模块 A：核心判定与姿态 ===
+  ballistics: {
+    trueSightMode: true,          // [Boolean] true: 严格沿枪管/红点射线发射; false: 强制屏幕中心发射
+    baseSpreadAngle: 0.05,        // [Float, 0.0 ~ 2.0, step: 0.01] 基础物理散布角度（度）
+    adsTime: 0.18,                // [Float, 0.05 ~ 0.60, step: 0.01] 开镜过渡总耗时（秒）
+    tacStanceMoveMult: 0.90,      // [Float, 0.50 ~ 1.00, step: 0.05] 战术侧瞄移动速度倍率
+    adsMoveMult: 0.72             // [Float, 0.40 ~ 1.00, step: 0.05] 正常开镜移动速度倍率
+  },
+
+  // === 模块 B：枪模弹簧阻尼系统 ===
+  viewmodelSpring: {
+    stiffness: 280.0,             // [Float, 50.0 ~ 600.0, step: 5.0] 弹簧刚度 (k)
+    damping: 22.0,                // [Float, 5.0 ~ 60.0, step: 0.5] 阻尼系数 (c)
+    mass: 1.0,                    // [Float, 0.2 ~ 3.0, step: 0.1] 枪模虚拟质量 (m)
+    kickbackZ: 0.045,             // [Float, 0.005 ~ 0.15, step: 0.005] 单发 Z 轴后座位移冲量（米）
+    pitchKick: 2.2,               // [Float, 0.0 ~ 8.0, step: 0.1] 单发枪口上跳角速度冲量（度/秒）
+    yawJitter: 1.4,               // [Float, 0.0 ~ 6.0, step: 0.1] 单发水平随机抖动冲量（度/秒）
+    rollShake: 3.5                // [Float, 0.0 ~ 12.0, step: 0.5] 高频手腕滚转震颤冲量（度/秒）
+  },
+
+  // === 模块 C：镜头后坐力拆分 ===
+  cameraRecoil: {
+    weightRatio: 0.30,            // [Float, 0.0 ~ 1.0, step: 0.05] 后坐力分配给摄像机的权重
+    verticalKick: 0.65,           // [Float, 0.0 ~ 3.0, step: 0.05] 单发镜头上抬角度（度）
+    horizontalMax: 0.35,          // [Float, 0.0 ~ 2.0, step: 0.05] 单发镜头左右随机偏移上限（度）
+    recoverySpeed: 8.0,           // [Float, 1.0 ~ 25.0, step: 0.5] 停火后镜头自动回正速度
+    bracingRecoilMult: 0.50       // [Float, 0.1 ~ 1.0, step: 0.05] 依托时后坐力乘数
+  },
+
+  // === 模块 D：腰射微死区自由瞄准 ===
+  freeAim: {
+    enabled: true,                // [Boolean] 是否启用腰射微死区
+    hipfireMaxAngle: 4.0,         // [Float, 0.0 ~ 12.0, step: 0.5] 腰射自由瞄准最大偏转角度（度）
+    tacStanceMaxAngle: 2.0,       // [Float, 0.0 ~ 8.0, step: 0.5] 战术侧瞄死区角度（度）
+    adsMaxAngle: 0.0,             // [Float, 0.0 ~ 3.0, step: 0.1] 正常开镜死区角度（默认0锁定中心）
+    mouseFollowSensitivity: 0.15, // [Float, 0.01 ~ 0.50, step: 0.01] 死区内枪口随鼠标先行系数
+    returnSpringSpeed: 12.0       // [Float, 1.0 ~ 30.0, step: 1.0] 停止转动后死区回中速度
+  },
+
+  // === 模块 E：移动摆动与墙体碰撞缩回 ===
+  motionAndCollision: {
+    walkBobFreq: 10.5,            // [Float, 2.0 ~ 20.0, step: 0.5] 行走 8 字摆动频率
+    walkBobAmpHip: 0.018,         // [Float, 0.0 ~ 0.05, step: 0.002] 腰射行走摆动幅度（米）
+    walkBobAmpAds: 0.003,         // [Float, 0.0 ~ 0.02, step: 0.001] 开镜行走摆动幅度（米）
+    adsSwayReduction: 0.15,       // [Float, 0.0 ~ 1.0, step: 0.05] 开镜惯性晃动保留比例
+    barrelLength: 0.65,           // [Float, 0.2 ~ 1.5, step: 0.05] 枪管物理检测长度（米）
+    wallPushbackMax: 0.35         // [Float, 0.1 ~ 0.6, step: 0.02] 贴墙最大后缩距离（米）
+  },
+
+  // === 模块 F：战术动作机制（双速换弹与射击） ===
+  mechanics: {
+    fireRateRPM: 720,             // [Int, 200 ~ 1200, step: 10] 武器射速（发/分钟）
+    magCapacity: 30,              // [Int, 10 ~ 100, step: 1] 弹匣容量
+    tacticalReloadTime: 2.1,      // [Float, 0.8 ~ 4.0, step: 0.1] 战术保留换弹耗时（秒）
+    fastReloadTime: 1.35,         // [Float, 0.5 ~ 3.0, step: 0.05] 双击 R 极速换弹耗时（秒）
+    doubleTapWindow: 0.28         // [Float, 0.15 ~ 0.50, step: 0.01] 双击 R 判定窗口（秒）
+  }
+};
+
+const WC = window.WEAPON_CONFIG;
+const DEFAULT_WEAPON_CONFIG = structuredClone(WC);
+
+// 非武器手感参数：移动 / 基础视角（沿用上一阶段调好的值）
+const BASE = {
   move: {
-    walkSpeed: 6.5,          // m/s
-    crouchSpeed: 3.2,        // m/s
-    adsSpeedMult: 0.65,      // 开镜移速倍率
-    accel: 65.0,             // 起步加速度
-    friction: 11.0,          // 地面摩擦力（高摩擦保证急停干脆）
-    standHeight: 1.7,        // 站立相机高度
-    crouchHeight: 1.1,       // 下蹲相机高度
-    crouchLerpSpeed: 14.0,   // 下蹲过渡速度
-    strafeTiltMax: 0.022,    // 左右平移相机 Z 轴倾斜弧度 (~1.25°)
+    walkSpeed: 6.5,
+    crouchSpeed: 3.2,
+    accel: 65.0,
+    friction: 11.0,
+    standHeight: 1.7,
+    crouchHeight: 1.1,
+    crouchLerpSpeed: 14.0,
+    strafeTiltMax: 0.022,
     strafeTiltSpeed: 10.0
   },
   aim: {
-    hipSensitivity: 0.0017,  // 基础鼠标灵敏度 (rad/px)
+    hipSensitivity: 0.0017,
     hipFov: 75,
-    adsFov: 36,
-    adsLerpSpeed: 12.0       // 开镜速度
+    adsFov: 36
   },
-  recoil: {
-    rpm: 790,                // 射速 (发/分钟)
-    firstShotMult: 1.35,     // 首发射击后坐力倍率
-    verticalKick: 0.011,     // 单发垂直上跳 (rad)
-    horizontalRange: 0.004,  // 单发水平随机偏移幅度 (rad)
-    kickSnappiness: 28.0,    // 后坐力注入速度（越大越脆）
-    recoveryDelay: 0.06,     // 停火后开始回正的延迟 (s)
-    recoverySpeed: 13.5,     // 自动回正速度
-    crouchMult: 0.72,        // 下蹲后坐力倍率
-    adsMult: 0.85,           // 开镜后坐力倍率
-    smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
-    smoothingMult: 0.55      // 触发跟枪减抖时的水平后坐力倍率
-  },
-  viewmodel: {
-    kickZ: 0.04,             // 开火枪身后坐位移 (m)
-    kickRotX: 0.06,          // 开火枪口上扬角度 (rad)
-    springStiffness: 440.0,  // 弹簧刚度
-    springDamping: 16.0,     // 弹簧阻尼
-    swayAmount: 0.0028,      // 甩枪惯性幅度
-    swayMax: 0.04,           // 甩枪最大偏移
-    bobFreq: 10.0,           // 步频晃动频率
-    bobAmp: 0.019,           // 步频晃动幅度
-    fovPunch: 0.6            // 开火瞬间 FOV 扩张度数
+  view: {
+    tacRoll: 35 * DEG,            // 战术侧瞄枪身 Roll
+    tacOffsetX: 0.12,             // 侧瞄向右偏移
+    tacOffsetY: -0.07,            // 侧瞄向下偏移
+    reloadDip: 0.20,              // 换弹下沉距离
+    reloadTilt: 0.42,             // 换弹枪口下压
+    reloadRoll: 0.30,             // 换弹侧倾
+    swayAmount: 0.0009,           // 惯性晃动系数
+    swayMax: 0.03,
+    compressionPitch: 0.55,       // 贴墙抬枪角（弧度，按压缩比例生效）
+    fovPunch: 0.35
   }
 };
-const CONFIG = structuredClone(DEFAULT_CONFIG);
+
+function deepAssign(target, source) {
+  for (const key of Object.keys(source)) {
+    const sv = source[key];
+    if (sv && typeof sv === 'object' && !Array.isArray(sv) &&
+        target[key] && typeof target[key] === 'object') {
+      deepAssign(target[key], sv);
+    } else {
+      target[key] = sv;
+    }
+  }
+}
 
 /* =====================================================================
    2. 渲染器 / 场景 / 相机层级
@@ -215,7 +411,7 @@ scene.fog = new THREE.Fog(0x0a0e13, 25, 90);
 })();
 
 const camera = new THREE.PerspectiveCamera(
-  CONFIG.aim.hipFov,
+  BASE.aim.hipFov,
   window.innerWidth / window.innerHeight,
   0.02,
   200
@@ -230,7 +426,7 @@ yawObject.add(pitchObject);
 pitchObject.add(camera);
 camera.add(viewmodelRoot);
 
-yawObject.position.set(0, CONFIG.move.standHeight, 6);
+yawObject.position.set(0, BASE.move.standHeight, 6);
 
 /* ---------------- 灯光 ---------------- */
 const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x2a1f18, 2.0);
@@ -445,7 +641,17 @@ const hipRot = new THREE.Euler(0.02, 0.035, -0.012);
 
 let muzzleLight;
 let flashMat;
+let flashMesh;
 let muzzleTimer = 0;
+
+// 真瞄点判定用的枪口骨骼 + 战术激光发射点
+const muzzlePoint = new THREE.Object3D();
+muzzlePoint.position.set(0, 0.008, -0.66);
+gun.add(muzzlePoint);
+
+const laserOrigin = new THREE.Object3D();
+laserOrigin.position.set(0.045, 0.02, -0.58);
+gun.add(laserOrigin);
 
 (function buildGun() {
   const matBody = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.44, metalness: 0.55 });
@@ -502,10 +708,10 @@ let muzzleTimer = 0;
     color: 0xffb765, transparent: true, opacity: 0,
     blending: THREE.AdditiveBlending, depthWrite: false
   });
-  const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13), flashMat);
-  flash.position.set(0, 0.008, -0.655);
-  flash.rotation.z = Math.random() * Math.PI;
-  gun.add(flash);
+  flashMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13), flashMat);
+  flashMesh.position.set(0, 0.008, -0.655);
+  flashMesh.rotation.z = Math.random() * Math.PI;
+  gun.add(flashMesh);
 
   muzzleLight = new THREE.PointLight(0xffb066, 0, 9, 2);
   muzzleLight.position.set(0, 0.008, -0.66);
@@ -513,26 +719,32 @@ let muzzleTimer = 0;
 })();
 
 /* =====================================================================
-   5. 二阶阻尼弹簧
+   5. 二阶弹簧阻尼系统（Spring3D）
    ===================================================================== */
-class SpringDamper {
+class Spring3D {
   constructor() {
-    this.value = 0;
-    this.velocity = 0;
+    this.value = new THREE.Vector3();
+    this.velocity = new THREE.Vector3();
   }
-  impulse(force) {
-    this.velocity += force;
+  impulse(v) {
+    this.velocity.add(v);
   }
-  update(dt, stiffness, damping) {
-    const accel = -stiffness * this.value - damping * this.velocity;
-    this.velocity += accel * dt;
-    this.value += this.velocity * dt;
-    return this.value;
+  update(dt, stiffness, damping, mass) {
+    const m = Math.max(0.05, mass);
+    const ax = (-stiffness * this.value.x - damping * this.velocity.x) / m;
+    const ay = (-stiffness * this.value.y - damping * this.velocity.y) / m;
+    const az = (-stiffness * this.value.z - damping * this.velocity.z) / m;
+    this.velocity.x += ax * dt;
+    this.velocity.y += ay * dt;
+    this.velocity.z += az * dt;
+    this.value.x += this.velocity.x * dt;
+    this.value.y += this.velocity.y * dt;
+    this.value.z += this.velocity.z * dt;
   }
 }
 
-const springZ = new SpringDamper();
-const springRotX = new SpringDamper();
+const posSpring = new Spring3D();
+const rotSpring = new Spring3D();
 
 /* =====================================================================
    6. Web Audio 程序化音效
@@ -571,7 +783,6 @@ function playShotSound() {
   if (!audioCtx || !noiseBuffer) return;
   const t = audioCtx.currentTime;
 
-  // 低频冲击
   const osc = audioCtx.createOscillator();
   const g = audioCtx.createGain();
   osc.type = 'sine';
@@ -584,7 +795,6 @@ function playShotSound() {
   osc.start(t);
   osc.stop(t + 0.15);
 
-  // 高频脆响
   const src = audioCtx.createBufferSource();
   src.buffer = noiseBuffer;
   const bp = audioCtx.createBiquadFilter();
@@ -626,6 +836,10 @@ function playHitSound(isHead) {
   }
 }
 
+function playDrySound() {
+  playTone(140, 0.035, 0.07, 'square');
+}
+
 /* =====================================================================
    7. 状态
    ===================================================================== */
@@ -635,21 +849,36 @@ const velocity = new THREE.Vector2();   // x -> world x, y -> world z
 let locked = false;
 let firing = false;
 let adsHeld = false;
-let frameDX = 0;      // 本帧横向鼠标位移 (px, 右为正)
-let frameDY = 0;      // 本帧纵向鼠标位移 (px, 上为正)
+let tacActive = false;
+let frameDX = 0;
+let frameDY = 0;
 
-let adsT = 0;               // 0 = 腰射, 1 = 完全开镜
+let adsBlend = 0;
+let tacBlend = 0;
 let fovPunch = 0;
 let swayX = 0;
 let swayY = 0;
 let bobPhase = 0;
 
-let pendingPitch = 0;
-let pendingYaw = 0;
-let accumulatedPitch = 0;
-let shotCount = 0;
-let timeSinceLastShot = 999;
+const freeAimOffset = { yaw: 0, pitch: 0 };   // 单位：度
+
+let pendingCamPitch = 0;
+let pendingCamYaw = 0;
+let camAccumPitch = 0;
+let timeSinceShot = 999;
 let fireCooldown = 0;
+let dryCooldown = 0;
+
+let braced = false;
+let braceBlend = 0;
+let compRatio = 0;
+
+let ammo = WC.mechanics.magCapacity;
+let reloading = false;
+let reloadType = null;
+let reloadTime = 0;
+let reloadTotal = 0;
+let lastReloadPress = -999;
 
 const targetFlash = [];
 
@@ -660,6 +889,15 @@ const stanceEl = document.getElementById('stance');
 const aimstateEl = document.getElementById('aimstate');
 const hintEl = document.getElementById('hint');
 const toastEl = document.getElementById('toast');
+const panelEl = document.getElementById('tacticade-tuner-panel');
+const telemetryEl = document.getElementById('telemetry');
+const sightDotEl = document.getElementById('truesight-dot');
+const bracedTagEl = document.getElementById('braced-tag');
+const tmStance = document.getElementById('tm-stance');
+const tmContext = document.getElementById('tm-context');
+const tmSight = document.getElementById('tm-sight');
+const tmSpring = document.getElementById('tm-spring');
+const tmAmmo = document.getElementById('tm-ammo');
 
 let hitmarkerTimer = 0;
 let toastTimer = 0;
@@ -681,14 +919,287 @@ function showToast(text) {
 }
 
 /* =====================================================================
-   8. 输入
+   8. TACTI-CADE 原生调参面板
+   ===================================================================== */
+const PANEL_MODULES = [
+  {
+    key: 'ballistics', cn: 'A · 核心判定与姿态', en: 'BALLISTICS',
+    items: [
+      { key: 'trueSightMode', cn: '真瞄点弹道', type: 'bool' },
+      { key: 'baseSpreadAngle', cn: '基础物理散布角', min: 0, max: 2, step: 0.01, unit: '°' },
+      { key: 'adsTime', cn: '开镜过渡耗时', min: 0.05, max: 0.60, step: 0.01, unit: 's' },
+      { key: 'tacStanceMoveMult', cn: '侧瞄移速倍率', min: 0.50, max: 1.00, step: 0.05 },
+      { key: 'adsMoveMult', cn: '开镜移速倍率', min: 0.40, max: 1.00, step: 0.05 }
+    ]
+  },
+  {
+    key: 'viewmodelSpring', cn: 'B · 枪模弹簧阻尼', en: 'VIEWMODEL SPRING',
+    items: [
+      { key: 'stiffness', cn: '弹簧刚度', min: 50, max: 600, step: 5 },
+      { key: 'damping', cn: '阻尼系数', min: 5, max: 60, step: 0.5 },
+      { key: 'mass', cn: '虚拟质量', min: 0.2, max: 3.0, step: 0.1 },
+      { key: 'kickbackZ', cn: 'Z 轴后座冲量', min: 0.005, max: 0.15, step: 0.005, unit: 'm' },
+      { key: 'pitchKick', cn: '枪口上跳冲量', min: 0, max: 8, step: 0.1, unit: '°/s' },
+      { key: 'yawJitter', cn: '水平抖动冲量', min: 0, max: 6, step: 0.1, unit: '°/s' },
+      { key: 'rollShake', cn: '手腕滚转震颤', min: 0, max: 12, step: 0.5, unit: '°/s' }
+    ]
+  },
+  {
+    key: 'cameraRecoil', cn: 'C · 镜头后坐力拆分', en: 'CAMERA RECOIL',
+    items: [
+      { key: 'weightRatio', cn: '镜头分配权重', min: 0, max: 1, step: 0.05 },
+      { key: 'verticalKick', cn: '单发镜头上抬', min: 0, max: 3, step: 0.05, unit: '°' },
+      { key: 'horizontalMax', cn: '镜头水平偏移上限', min: 0, max: 2, step: 0.05, unit: '°' },
+      { key: 'recoverySpeed', cn: '镜头回正速度', min: 1, max: 25, step: 0.5 },
+      { key: 'bracingRecoilMult', cn: '依托后坐力乘数', min: 0.1, max: 1, step: 0.05 }
+    ]
+  },
+  {
+    key: 'freeAim', cn: 'D · 腰射微死区自由瞄准', en: 'FREE AIM',
+    items: [
+      { key: 'enabled', cn: '启用微死区', type: 'bool' },
+      { key: 'hipfireMaxAngle', cn: '腰射最大偏转', min: 0, max: 12, step: 0.5, unit: '°' },
+      { key: 'tacStanceMaxAngle', cn: '侧瞄死区角度', min: 0, max: 8, step: 0.5, unit: '°' },
+      { key: 'adsMaxAngle', cn: '开镜死区角度', min: 0, max: 3, step: 0.1, unit: '°' },
+      { key: 'mouseFollowSensitivity', cn: '枪口随鼠标先行', min: 0.01, max: 0.50, step: 0.01 },
+      { key: 'returnSpringSpeed', cn: '死区回中速度', min: 1, max: 30, step: 1 }
+    ]
+  },
+  {
+    key: 'motionAndCollision', cn: 'E · 移动摆动与墙体缩回', en: 'MOTION & COLLISION',
+    items: [
+      { key: 'walkBobFreq', cn: '行走摆动频率', min: 2, max: 20, step: 0.5 },
+      { key: 'walkBobAmpHip', cn: '腰射摆动幅度', min: 0, max: 0.05, step: 0.002, unit: 'm' },
+      { key: 'walkBobAmpAds', cn: '开镜摆动幅度', min: 0, max: 0.02, step: 0.001, unit: 'm' },
+      { key: 'adsSwayReduction', cn: '开镜晃动保留比例', min: 0, max: 1, step: 0.05 },
+      { key: 'barrelLength', cn: '枪管检测长度', min: 0.2, max: 1.5, step: 0.05, unit: 'm' },
+      { key: 'wallPushbackMax', cn: '贴墙最大后缩', min: 0.1, max: 0.6, step: 0.02, unit: 'm' }
+    ]
+  },
+  {
+    key: 'mechanics', cn: 'F · 战术动作机制', en: 'MECHANICS',
+    items: [
+      { key: 'fireRateRPM', cn: '武器射速', min: 200, max: 1200, step: 10, unit: 'RPM' },
+      { key: 'magCapacity', cn: '弹匣容量', min: 10, max: 100, step: 1 },
+      { key: 'tacticalReloadTime', cn: '战术换弹耗时', min: 0.8, max: 4.0, step: 0.1, unit: 's' },
+      { key: 'fastReloadTime', cn: '极速换弹耗时', min: 0.5, max: 3.0, step: 0.05, unit: 's' },
+      { key: 'doubleTapWindow', cn: '双击判定窗口', min: 0.15, max: 0.50, step: 0.01, unit: 's' }
+    ]
+  }
+];
+
+const panelBinders = [];
+let panelBody = null;
+let collapseBtn = null;
+
+function decimalsOf(step) {
+  const s = String(step);
+  return s.includes('.') ? s.split('.')[1].length : 0;
+}
+
+function buildTunerPanel() {
+  panelEl.innerHTML = `
+    <div class="tt-head">
+      <span class="tt-title">TACTI-CADE TUNER v1.0</span>
+      <button type="button" data-act="collapse">收起</button>
+      <button type="button" data-act="reset">重置</button>
+      <button type="button" data-act="export">导出 JSON</button>
+    </div>
+    <div class="tt-body"></div>
+  `;
+  panelBody = panelEl.querySelector('.tt-body');
+  collapseBtn = panelEl.querySelector('[data-act="collapse"]');
+
+  PANEL_MODULES.forEach((mod, index) => {
+    const group = document.createElement('section');
+    group.className = 'tt-group' + (index === 0 ? ' open' : '');
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'tt-group-head';
+    head.innerHTML = `<span class="cn">${mod.cn}</span><span class="en">${mod.en}</span>`;
+    const body = document.createElement('div');
+    body.className = 'tt-group-body';
+
+    head.addEventListener('click', () => {
+      const willOpen = !group.classList.contains('open');
+      panelBody.querySelectorAll('.tt-group').forEach((g) => g.classList.remove('open'));
+      if (willOpen) group.classList.add('open');
+    });
+
+    const obj = WC[mod.key];
+    mod.items.forEach((item) => {
+      if (item.type === 'bool') {
+        const row = document.createElement('div');
+        row.className = 'tt-row';
+        const label = document.createElement('label');
+        label.className = 'tt-check';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = !!obj[item.key];
+        const name = document.createElement('span');
+        name.className = 'tt-name';
+        name.textContent = item.cn;
+        const key = document.createElement('span');
+        key.className = 'tt-key';
+        key.textContent = `${mod.key}.${item.key}`;
+        label.append(box, name, key);
+        row.appendChild(label);
+        body.appendChild(row);
+
+        box.addEventListener('change', () => { obj[item.key] = box.checked; });
+        panelBinders.push(() => { box.checked = !!obj[item.key]; });
+        return;
+      }
+
+      const decimals = decimalsOf(item.step);
+      const row = document.createElement('div');
+      row.className = 'tt-row';
+
+      const label = document.createElement('div');
+      label.className = 'tt-label';
+      const name = document.createElement('span');
+      name.className = 'tt-name';
+      name.textContent = item.cn + (item.unit ? ` (${item.unit})` : '');
+      const key = document.createElement('span');
+      key.className = 'tt-key';
+      key.textContent = `${mod.key}.${item.key}`;
+      label.append(name, key);
+
+      const controls = document.createElement('div');
+      controls.className = 'tt-controls';
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.min = String(item.min);
+      range.max = String(item.max);
+      range.step = String(item.step);
+      range.value = String(obj[item.key]);
+      const number = document.createElement('input');
+      number.type = 'number';
+      number.min = String(item.min);
+      number.max = String(item.max);
+      number.step = String(item.step);
+      number.value = Number(obj[item.key]).toFixed(decimals);
+      controls.append(range, number);
+
+      const apply = (raw, source) => {
+        let v = Number(raw);
+        if (!Number.isFinite(v)) return;
+        v = clamp(v, item.min, item.max);
+        obj[item.key] = v;
+        if (source !== 'range') range.value = String(v);
+        if (source !== 'number') number.value = String(Number(v.toFixed(decimals)));
+      };
+
+      range.addEventListener('input', () => apply(range.value, 'range'));
+      number.addEventListener('input', () => apply(number.value, 'number'));
+      number.addEventListener('change', () => {
+        apply(number.value, 'number');
+        number.value = Number(obj[item.key]).toFixed(decimals);
+      });
+
+      row.append(label, controls);
+      body.appendChild(row);
+
+      panelBinders.push(() => {
+        range.value = String(obj[item.key]);
+        number.value = Number(obj[item.key]).toFixed(decimals);
+      });
+    });
+
+    group.append(head, body);
+    panelBody.appendChild(group);
+  });
+
+  collapseBtn.addEventListener('click', () => {
+    const collapsed = panelBody.classList.toggle('collapsed');
+    collapseBtn.textContent = collapsed ? '展开' : '收起';
+  });
+
+  panelEl.querySelector('[data-act="reset"]').addEventListener('click', resetConfig);
+  panelEl.querySelector('[data-act="export"]').addEventListener('click', exportConfig);
+
+  // 点击面板即释放指针锁，方便拖拽滑块
+  panelEl.addEventListener('pointerdown', () => {
+    if (document.pointerLockElement) document.exitPointerLock();
+  });
+}
+
+function refreshPanel() {
+  panelBinders.forEach((fn) => fn());
+}
+
+function resetConfig() {
+  deepAssign(WC, structuredClone(DEFAULT_WEAPON_CONFIG));
+  refreshPanel();
+  ammo = Math.min(ammo, WC.mechanics.magCapacity);
+  showToast('已重置全部武器参数');
+}
+
+async function exportConfig() {
+  const text = JSON.stringify(WC, null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('WEAPON_CONFIG 已复制到剪贴板');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('WEAPON_CONFIG 已复制到剪贴板');
+    } catch (e) {
+      showToast('复制失败，请检查浏览器权限');
+    }
+    ta.remove();
+  }
+}
+
+function togglePanel() {
+  const hidden = panelEl.classList.toggle('hidden');
+  telemetryEl.classList.toggle('hidden', hidden);
+}
+
+buildTunerPanel();
+
+/* =====================================================================
+   9. 输入
    ===================================================================== */
 const isCrouchHeld = () => !!(keys['ControlLeft'] || keys['KeyC']);
+const isTextField = (el) => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
 
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Tab' || e.code === 'F1') {
+    e.preventDefault();
+    togglePanel();
+    return;
+  }
+  if (e.key === 'Alt') {
+    e.preventDefault();
+    if (document.pointerLockElement) document.exitPointerLock();
+    return;
+  }
+  if (isTextField(e.target)) return;
+
   keys[e.code] = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'ControlLeft', 'Space'].includes(e.code)) {
     e.preventDefault();
+  }
+
+  if (e.code === 'KeyV' && !e.repeat && adsHeld) {
+    tacActive = !tacActive;
+  }
+  if (e.code === 'KeyR' && !e.repeat) {
+    const now = performance.now() / 1000;
+    if (reloading && reloadType === 'tactical' &&
+        now - lastReloadPress <= WC.mechanics.doubleTapWindow) {
+      startReload('fast');
+    } else if (!reloading && ammo < WC.mechanics.magCapacity) {
+      startReload('tactical');
+    }
+    lastReloadPress = now;
   }
 });
 
@@ -721,7 +1232,10 @@ document.addEventListener('mousedown', (e) => {
 
 document.addEventListener('mouseup', (e) => {
   if (e.button === 0) firing = false;
-  if (e.button === 2) adsHeld = false;
+  if (e.button === 2) {
+    adsHeld = false;
+    tacActive = false;
+  }
 });
 
 window.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -753,6 +1267,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked) {
     firing = false;
     adsHeld = false;
+    tacActive = false;
     frameDX = 0;
     frameDY = 0;
     for (const k in keys) keys[k] = false;
@@ -764,106 +1279,101 @@ document.addEventListener('pointerlockerror', () => {
 });
 
 /* =====================================================================
-   9. 调参面板
+   10. Hitscan / 曳光 / 激光
    ===================================================================== */
-const gui = new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 });
-gui.domElement.style.maxHeight = '100vh';
-gui.domElement.style.overflowY = 'auto';
+const raycaster = new THREE.Raycaster();
+raycaster.far = 200;
 
-// 阻止按下/点击冒泡到画布或 document。
-// 注意：绝对不能拦截 mouseup —— lil-gui 靠 window 上的 mouseup 结束拖拽，
-// 一旦被 stopPropagation 截断，滑块就会一直黏在鼠标上。
-['pointerdown', 'mousedown', 'click', 'contextmenu', 'wheel']
-  .forEach((ev) => {
-    gui.domElement.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+const TRACER_MAX = 12;
+const tracers = [];
+let tracerIndex = 0;
+for (let i = 0; i < TRACER_MAX; i++) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  const mat = new THREE.LineBasicMaterial({
+    color: 0xffc27a, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false
   });
+  const line = new THREE.Line(geo, mat);
+  line.frustumCulled = false;
+  line.visible = false;
+  scene.add(line);
+  tracers.push({ line, mat, life: 0 });
+}
 
-const fRecoil = gui.addFolder('Recoil (压枪博弈)');
-fRecoil.add(CONFIG.recoil, 'rpm', 200, 1200, 10).name('射速 (RPM)');
-fRecoil.add(CONFIG.recoil, 'firstShotMult', 1.0, 3.0, 0.05).name('首发射击倍率');
-fRecoil.add(CONFIG.recoil, 'verticalKick', 0.005, 0.06, 0.001).name('垂直后坐力');
-fRecoil.add(CONFIG.recoil, 'horizontalRange', 0.0, 0.04, 0.001).name('水平随机抖动');
-fRecoil.add(CONFIG.recoil, 'kickSnappiness', 5.0, 60.0, 1.0).name('注入脆度');
-fRecoil.add(CONFIG.recoil, 'recoveryDelay', 0.0, 0.4, 0.01).name('回正延迟 (s)');
-fRecoil.add(CONFIG.recoil, 'recoverySpeed', 1.0, 25.0, 0.5).name('回正速度');
-fRecoil.add(CONFIG.recoil, 'crouchMult', 0.3, 1.0, 0.02).name('下蹲减后坐倍率');
-fRecoil.add(CONFIG.recoil, 'adsMult', 0.3, 1.0, 0.02).name('开镜减后坐倍率');
-fRecoil.add(CONFIG.recoil, 'smoothingThreshold', 0.0, 15.0, 0.5).name('跟枪减抖阈值');
-fRecoil.add(CONFIG.recoil, 'smoothingMult', 0.2, 1.0, 0.05).name('跟枪减抖倍率');
-fRecoil.open();
+function setLinePositions(line, a, b) {
+  const pos = line.geometry.attributes.position;
+  pos.setXYZ(0, a.x, a.y, a.z);
+  pos.setXYZ(1, b.x, b.y, b.z);
+  pos.needsUpdate = true;
+  line.geometry.computeBoundingSphere();
+}
 
-const fViewmodel = gui.addFolder('Viewmodel (枪模弹簧与反馈)');
-fViewmodel.add(CONFIG.viewmodel, 'kickZ', 0.0, 0.15, 0.005).name('枪身后坐位移');
-fViewmodel.add(CONFIG.viewmodel, 'kickRotX', 0.0, 0.3, 0.005).name('枪口上扬角度');
-fViewmodel.add(CONFIG.viewmodel, 'springStiffness', 50, 600, 10).name('弹簧刚度');
-fViewmodel.add(CONFIG.viewmodel, 'springDamping', 5, 40, 1).name('弹簧阻尼');
-fViewmodel.add(CONFIG.viewmodel, 'swayAmount', 0.0, 0.005, 0.0002).name('甩枪惯性');
-fViewmodel.add(CONFIG.viewmodel, 'bobAmp', 0.0, 0.03, 0.001).name('步频晃动幅度');
-fViewmodel.add(CONFIG.viewmodel, 'fovPunch', 0.0, 3.0, 0.1).name('开火FOV扩张');
-fViewmodel.open();
+function spawnTracer(from, to) {
+  const t = tracers[tracerIndex++ % TRACER_MAX];
+  setLinePositions(t.line, from, to);
+  t.line.visible = true;
+  t.life = 0.07;
+  t.mat.opacity = 0.9;
+}
 
-const fMove = gui.addFolder('Move (移动与身法)');
-fMove.add(CONFIG.move, 'walkSpeed', 3.0, 12.0, 0.5).name('站立移速');
-fMove.add(CONFIG.move, 'crouchSpeed', 1.5, 6.0, 0.2).name('下蹲移速');
-fMove.add(CONFIG.move, 'adsSpeedMult', 0.3, 1.0, 0.05).name('开镜移速倍率');
-fMove.add(CONFIG.move, 'accel', 20, 120, 5).name('起步加速度');
-fMove.add(CONFIG.move, 'friction', 2.0, 20.0, 0.5).name('地面摩擦力');
-fMove.add(CONFIG.move, 'strafeTiltMax', 0.0, 0.06, 0.002).name('平移微倾幅度');
-fMove.close();
-
-const fAim = gui.addFolder('Aim (瞄准与视角)');
-fAim.add(CONFIG.aim, 'hipSensitivity', 0.0005, 0.006, 0.0001).name('鼠标灵敏度');
-fAim.add(CONFIG.aim, 'hipFov', 60, 110, 1).name('腰射 FOV');
-fAim.add(CONFIG.aim, 'adsFov', 30, 75, 1).name('开镜 FOV');
-fAim.add(CONFIG.aim, 'adsLerpSpeed', 5.0, 30.0, 1.0).name('开镜速度');
-fAim.close();
-
-function deepAssign(target, source) {
-  for (const key of Object.keys(source)) {
-    const sv = source[key];
-    if (sv && typeof sv === 'object' && !Array.isArray(sv) &&
-        target[key] && typeof target[key] === 'object') {
-      deepAssign(target[key], sv);
+function updateTracers(dt) {
+  for (const t of tracers) {
+    if (t.life <= 0) { t.line.visible = false; continue; }
+    t.life -= dt;
+    if (t.life <= 0) {
+      t.line.visible = false;
+      t.mat.opacity = 0;
     } else {
-      target[key] = sv;
+      t.mat.opacity = 0.9 * (t.life / 0.07);
     }
   }
 }
 
-const actions = {
-  reset() {
-    deepAssign(CONFIG, structuredClone(DEFAULT_CONFIG));
-    gui.controllersRecursive().forEach((c) => c.updateDisplay());
-    showToast('已重置全部参数');
-  },
-  async copy() {
-    const text = JSON.stringify(CONFIG, null, 2);
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('参数 JSON 已复制到剪贴板');
-    } catch (err) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('参数 JSON 已复制到剪贴板'); }
-      catch (e) { showToast('复制失败，请检查浏览器权限'); }
-      ta.remove();
-    }
+const laserMat = new THREE.LineBasicMaterial({
+  color: 0x39ff88, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const laserGeo = new THREE.BufferGeometry();
+laserGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const laserLine = new THREE.Line(laserGeo, laserMat);
+laserLine.frustumCulled = false;
+laserLine.visible = false;
+scene.add(laserLine);
+
+const _origin = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _end = new THREE.Vector3();
+const _normal = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _tmp = new THREE.Vector3();
+
+function getShotRay() {
+  if (WC.ballistics.trueSightMode) {
+    muzzlePoint.getWorldPosition(_origin);
+    muzzlePoint.getWorldQuaternion(_q);
+    _dir.set(0, 0, -1).applyQuaternion(_q);
+  } else {
+    camera.getWorldPosition(_origin);
+    camera.getWorldDirection(_dir);
   }
-};
 
-gui.add(actions, 'reset').name('重置全部参数 (Reset Defaults)');
-gui.add(actions, 'copy').name('复制当前参数 (Copy Config JSON)');
+  const spread = WC.ballistics.baseSpreadAngle * DEG;
+  if (spread > 1e-6) {
+    const upRef = Math.abs(_dir.y) > 0.99 ? _tmp.set(1, 0, 0) : _tmp.set(0, 1, 0);
+    _right.crossVectors(_dir, upRef).normalize();
+    _up.crossVectors(_right, _dir).normalize();
+    const r = Math.tan(spread) * Math.sqrt(Math.random());
+    const a = Math.random() * Math.PI * 2;
+    _dir.addScaledVector(_right, Math.cos(a) * r)
+        .addScaledVector(_up, Math.sin(a) * r)
+        .normalize();
+  }
 
-/* =====================================================================
-   10. Hitscan / 命中反馈
-   ===================================================================== */
-const raycaster = new THREE.Raycaster();
-raycaster.far = 120;
-const centerNDC = new THREE.Vector2(0, 0);
+  return { origin: _origin, dir: _dir };
+}
 
 function flashTarget(mesh) {
   const mat = mesh.material;
@@ -872,18 +1382,30 @@ function flashTarget(mesh) {
   targetFlash.push({ mat: mat, until: performance.now() + 80 });
 }
 
-function hitscan() {
-  camera.updateWorldMatrix(true, false);
-  raycaster.setFromCamera(centerNDC, camera);
+function shootRay() {
+  const shot = getShotRay();
+  const origin = shot.origin.clone();
+  const dir = shot.dir.clone();
+
+  raycaster.set(origin, dir);
+  raycaster.far = 200;
   const hits = raycaster.intersectObjects(collidables, false);
-  if (!hits.length) return;
+
+  if (!hits.length) {
+    _end.copy(origin).addScaledVector(dir, 120);
+    spawnTracer(origin, _end);
+    return;
+  }
 
   const hit = hits[0];
-  const normal = hit.face
-    ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
-    : new THREE.Vector3(0, 1, 0);
-
-  spawnHole(hit.point, normal);
+  _end.copy(hit.point);
+  if (hit.face) {
+    _normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  } else {
+    _normal.set(0, 1, 0);
+  }
+  spawnHole(hit.point, _normal);
+  spawnTracer(origin, _end);
 
   const ud = hit.object.userData;
   if (ud && ud.isTarget) {
@@ -895,100 +1417,153 @@ function hitscan() {
 }
 
 /* =====================================================================
-   11. 开火
+   11. 开火 / 换弹
    ===================================================================== */
 function fireShot() {
-  shotCount++;
+  ammo = Math.max(0, ammo - 1);
+  timeSinceShot = 0;
 
-  const mult = (shotCount === 1 ? CONFIG.recoil.firstShotMult : 1.0) *
-    (isCrouchHeld() ? CONFIG.recoil.crouchMult : 1.0) *
-    (adsHeld ? CONFIG.recoil.adsMult : 1.0);
+  const braceMult = braced ? WC.cameraRecoil.bracingRecoilMult : 1;
+  const vs = WC.viewmodelSpring;
 
-  const hSmoothMult = Math.abs(frameDX) > CONFIG.recoil.smoothingThreshold
-    ? CONFIG.recoil.smoothingMult
-    : 1.0;
+  posSpring.velocity.z += vs.kickbackZ * 60 * braceMult;
+  rotSpring.velocity.x += vs.pitchKick * DEG * 60 * braceMult;
+  rotSpring.velocity.y += (Math.random() * 2 - 1) * vs.yawJitter * DEG * 60 * braceMult;
+  rotSpring.velocity.z += (Math.random() > 0.5 ? 1 : -1) * vs.rollShake * DEG * 60 * braceMult;
 
-  pendingPitch += CONFIG.recoil.verticalKick * mult;
-  pendingYaw += (Math.random() * 2 - 1) * CONFIG.recoil.horizontalRange * mult * hSmoothMult;
+  const cr = WC.cameraRecoil;
+  pendingCamPitch += cr.verticalKick * DEG * cr.weightRatio * braceMult;
+  pendingCamYaw += (Math.random() * 2 - 1) * cr.horizontalMax * DEG * cr.weightRatio * braceMult;
 
-  timeSinceLastShot = 0;
-
-  // 枪模弹簧冲击
-  springZ.impulse(CONFIG.viewmodel.kickZ * 25);
-  springRotX.impulse(CONFIG.viewmodel.kickRotX * 25);
-  fovPunch = CONFIG.viewmodel.fovPunch;
-
-  // 枪口火光
   muzzleTimer = 0.05;
   muzzleLight.intensity = 26;
+  if (flashMesh) flashMesh.rotation.z = Math.random() * Math.PI;
+  fovPunch = BASE.view.fovPunch;
 
   playShotSound();
-  hitscan();
+  shootRay();
+}
+
+function startReload(type) {
+  reloading = true;
+  reloadType = type;
+  reloadTime = 0;
+  reloadTotal = type === 'fast'
+    ? WC.mechanics.fastReloadTime
+    : WC.mechanics.tacticalReloadTime;
+  if (type === 'fast') ammo = 0;   // 甩匣：丢弃原弹匣余弹
+}
+
+function updateReload(dt) {
+  if (!reloading) return;
+  reloadTime += dt;
+  if (reloadTime >= reloadTotal) {
+    reloading = false;
+    reloadType = null;
+    ammo = WC.mechanics.magCapacity;
+  }
 }
 
 /* =====================================================================
    12. 主循环
    ===================================================================== */
 const HALF_PI_LIMIT = Math.PI / 2 - 0.05;
+const COMPRESS_RAY_LEN_MIN = 0.2;
+const BRACE_LEN = 0.8;
+const SIN30 = Math.sin(30 * DEG);
+const COS30 = Math.cos(30 * DEG);
+
+const compRay = new THREE.Raycaster();
+const braceRay = new THREE.Raycaster();
+const chest = new THREE.Vector3();
+const braceDir = new THREE.Vector3();
+
+const sightV = new THREE.Vector3();
+const sightQ = new THREE.Quaternion();
+const sightF = new THREE.Vector3();
+const sightP = new THREE.Vector3();
+
+function sightScreen() {
+  muzzlePoint.getWorldPosition(sightV);
+  muzzlePoint.getWorldQuaternion(sightQ);
+  sightF.set(0, 0, -1).applyQuaternion(sightQ);
+  sightP.copy(sightV).addScaledVector(sightF, 100).project(camera);
+  const sx = (sightP.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-sightP.y * 0.5 + 0.5) * window.innerHeight;
+  return {
+    x: sx,
+    y: sy,
+    dx: sx - window.innerWidth / 2,
+    dy: sy - window.innerHeight / 2,
+    visible: sightP.z > -1 && sightP.z < 1
+  };
+}
 
 function update(dt) {
   const crouching = isCrouchHeld();
+  const mag = Math.max(1, Math.round(WC.mechanics.magCapacity));
+  if (ammo > mag) ammo = mag;
 
-  /* ---- 12.1 鼠标视角输入 ---- */
+  /* ---- 12.1 鼠标视角（摄像机零延迟） ---- */
+  camera.updateWorldMatrix(true, false);
   const zoomScale = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) /
-    Math.tan(THREE.MathUtils.degToRad(CONFIG.aim.hipFov * 0.5));
-  const sens = CONFIG.aim.hipSensitivity * zoomScale;
+    Math.tan(THREE.MathUtils.degToRad(BASE.aim.hipFov * 0.5));
+  const sens = BASE.aim.hipSensitivity * zoomScale;
 
   const dYaw = -frameDX * sens;
-  const dPitch = frameDY * sens;   // 向上为正
+  const dPitch = frameDY * sens;
 
   if (dYaw !== 0) yawObject.rotation.y += dYaw;
   if (dPitch !== 0) pitchObject.rotation.x += dPitch;
 
-  // 压枪抵消（防压过头核心）
-  if (dPitch < 0 && accumulatedPitch > 0) {
-    accumulatedPitch = Math.max(0, accumulatedPitch + dPitch);
+  // 压枪抵消：玩家下拉时同步扣减镜头后坐累积，防止压过头
+  if (dPitch < 0 && camAccumPitch > 0) {
+    camAccumPitch = Math.max(0, camAccumPitch + dPitch);
   }
 
-  /* ---- 12.2 开火节奏 ---- */
-  timeSinceLastShot += dt;
-  if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
-  if (firing && fireCooldown <= 0) {
-    fireShot();
-    fireCooldown = 60 / CONFIG.recoil.rpm;
-  }
+  /* ---- 12.2 姿态混合 ---- */
+  const adsSpeed = 1 / Math.max(0.01, WC.ballistics.adsTime);
+  adsBlend = clamp(adsBlend + (adsHeld ? 1 : -1) * adsSpeed * dt, 0, 1);
 
-  /* ---- 12.3 后坐力注入 ---- */
-  const injectAlpha = 1 - Math.exp(-CONFIG.recoil.kickSnappiness * dt);
-  if (Math.abs(pendingPitch) > 1e-5 || Math.abs(pendingYaw) > 1e-5) {
-    const stepP = pendingPitch * injectAlpha;
-    const stepY = pendingYaw * injectAlpha;
-    pitchObject.rotation.x += stepP;
-    yawObject.rotation.y += stepY;
-    accumulatedPitch += stepP;
-    pendingPitch -= stepP;
-    pendingYaw -= stepY;
-  }
+  const tacTarget = adsHeld && tacActive ? 1 : 0;
+  tacBlend += (tacTarget - tacBlend) * (1 - Math.exp(-14 * dt));
 
-  /* ---- 12.4 自动回正 ---- */
-  if (!firing && timeSinceLastShot > CONFIG.recoil.recoveryDelay) {
-    shotCount = 0;
-    if (accumulatedPitch > 1e-5) {
-      const recoverStep = accumulatedPitch * (1 - Math.exp(-CONFIG.recoil.recoverySpeed * dt));
-      pitchObject.rotation.x -= recoverStep;
-      accumulatedPitch = Math.max(0, accumulatedPitch - recoverStep);
+  /* ---- 12.3 微死区自由瞄准 ---- */
+  const maxBase = lerp(WC.freeAim.hipfireMaxAngle, WC.freeAim.tacStanceMaxAngle, tacBlend);
+  const maxAngle = WC.freeAim.enabled
+    ? lerp(maxBase, WC.freeAim.adsMaxAngle, adsBlend)
+    : 0;
+
+  if (WC.freeAim.enabled) {
+    freeAimOffset.yaw -= frameDX * WC.freeAim.mouseFollowSensitivity;
+    freeAimOffset.pitch -= frameDY * WC.freeAim.mouseFollowSensitivity;
+    const len = Math.hypot(freeAimOffset.yaw, freeAimOffset.pitch);
+    if (len > maxAngle && len > 1e-6) {
+      const k = maxAngle / len;
+      freeAimOffset.yaw *= k;
+      freeAimOffset.pitch *= k;
     }
+    if (frameDX === 0 && frameDY === 0) {
+      const decay = Math.exp(-WC.freeAim.returnSpringSpeed * dt);
+      freeAimOffset.yaw *= decay;
+      freeAimOffset.pitch *= decay;
+    }
+  } else {
+    freeAimOffset.yaw = 0;
+    freeAimOffset.pitch = 0;
   }
 
-  pitchObject.rotation.x = THREE.MathUtils.clamp(pitchObject.rotation.x, -HALF_PI_LIMIT, HALF_PI_LIMIT);
-
-  /* ---- 12.5 移动（Source 风格） ---- */
-  const maxSpeed = (crouching ? CONFIG.move.crouchSpeed : CONFIG.move.walkSpeed) *
-    (adsHeld ? CONFIG.move.adsSpeedMult : 1.0);
+  /* ---- 12.4 移动（Source 风格） ---- */
+  const stanceMult = lerp(
+    lerp(1, WC.ballistics.adsMoveMult, adsBlend),
+    WC.ballistics.tacStanceMoveMult,
+    tacBlend
+  );
+  const maxSpeed = (crouching ? BASE.move.crouchSpeed : BASE.move.walkSpeed) * stanceMult;
 
   let speed = velocity.length();
   if (speed > 0.001) {
-    const drop = speed * CONFIG.move.friction * dt;
+    const drop = speed * BASE.move.friction * dt;
     const newSpeed = Math.max(0, speed - drop);
     velocity.multiplyScalar(newSpeed / speed);
   } else {
@@ -1009,8 +1584,8 @@ function update(dt) {
     if (len > 1e-6) {
       wx /= len;
       wz /= len;
-      velocity.x += wx * CONFIG.move.accel * dt;
-      velocity.y += wz * CONFIG.move.accel * dt;
+      velocity.x += wx * BASE.move.accel * dt;
+      velocity.y += wz * BASE.move.accel * dt;
     }
   }
 
@@ -1020,78 +1595,171 @@ function update(dt) {
   yawObject.position.x += velocity.x * dt;
   yawObject.position.z += velocity.y * dt;
 
-  // 靶场活动范围
-  if (yawObject.position.x < -14) { yawObject.position.x = -14; velocity.x = 0; }
-  if (yawObject.position.x > 14) { yawObject.position.x = 14; velocity.x = 0; }
+  // 靶场活动范围（贴近侧墙/后墙，便于测试贴墙缩回与依托）
+  if (yawObject.position.x < -14.6) { yawObject.position.x = -14.6; velocity.x = 0; }
+  if (yawObject.position.x > 14.6) { yawObject.position.x = 14.6; velocity.x = 0; }
   if (yawObject.position.z < -5) { yawObject.position.z = -5; velocity.y = 0; }
-  if (yawObject.position.z > 14) { yawObject.position.z = 14; velocity.y = 0; }
+  if (yawObject.position.z > 14.9) { yawObject.position.z = 14.9; velocity.y = 0; }
 
-  /* ---- 12.6 下蹲高度 ---- */
-  const targetHeight = crouching ? CONFIG.move.crouchHeight : CONFIG.move.standHeight;
-  const crouchAlpha = 1 - Math.exp(-CONFIG.move.crouchLerpSpeed * dt);
+  /* ---- 12.5 下蹲高度 ---- */
+  const targetHeight = crouching ? BASE.move.crouchHeight : BASE.move.standHeight;
+  const crouchAlpha = 1 - Math.exp(-BASE.move.crouchLerpSpeed * dt);
   yawObject.position.y += (targetHeight - yawObject.position.y) * crouchAlpha;
 
-  /* ---- 12.7 平移微倾（A = +1, D = -1） ---- */
+  /* ---- 12.6 平移微倾（A = +1, D = -1） ---- */
   const strafeInput = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
-  const tiltTarget = strafeInput * CONFIG.move.strafeTiltMax;
-  const tiltAlpha = 1 - Math.exp(-CONFIG.move.strafeTiltSpeed * dt);
+  const tiltTarget = strafeInput * BASE.move.strafeTiltMax;
+  const tiltAlpha = 1 - Math.exp(-BASE.move.strafeTiltSpeed * dt);
   camera.rotation.z += (tiltTarget - camera.rotation.z) * tiltAlpha;
 
-  /* ---- 12.8 开镜过渡 / FOV ---- */
-  const adsTarget = adsHeld ? 1 : 0;
-  adsT += (adsTarget - adsT) * (1 - Math.exp(-CONFIG.aim.adsLerpSpeed * dt));
+  /* ---- 12.7 环境探测：枪管贴墙 / 掩体依托 ---- */
+  camera.updateWorldMatrix(true, false);
+  camera.getWorldPosition(_origin);
+  camera.getWorldDirection(_dir);
 
-  fovPunch *= Math.exp(-18 * dt);
-  if (fovPunch < 0.0005) fovPunch = 0;
+  const barrelLen = Math.max(COMPRESS_RAY_LEN_MIN, WC.motionAndCollision.barrelLength);
+  compRay.set(_origin, _dir);
+  compRay.far = barrelLen;
+  const compHits = compRay.intersectObjects(collidables, false);
+  const rawComp = compHits.length
+    ? clamp(1 - compHits[0].distance / barrelLen, 0, 1)
+    : 0;
+  compRatio += (rawComp - compRatio) * (1 - Math.exp(-20 * dt));
+  if (compRatio < 0.002) compRatio = 0;
 
-  const targetFov = THREE.MathUtils.lerp(CONFIG.aim.hipFov, CONFIG.aim.adsFov, adsT) + fovPunch;
-  if (Math.abs(camera.fov - targetFov) > 1e-4) {
-    camera.fov = targetFov;
-    camera.updateProjectionMatrix();
-  }
+  chest.copy(yawObject.position);
+  chest.y -= 0.35;
+  const yaw = yawObject.rotation.y;
+  braceDir.set(-Math.sin(yaw) * COS30, -SIN30, -Math.cos(yaw) * COS30);
+  braceRay.set(chest, braceDir);
+  braceRay.far = BRACE_LEN;
+  const braceHits = braceRay.intersectObjects(collidables, false);
+  braced = adsHeld && braceHits.some((h) => !(h.object.userData && h.object.userData.isTarget));
+  braceBlend += ((braced ? 1 : 0) - braceBlend) * (1 - Math.exp(-12 * dt));
 
-  /* ---- 12.9 枪模弹簧 / 甩枪 / 步频 ---- */
-  springZ.update(dt, CONFIG.viewmodel.springStiffness, CONFIG.viewmodel.springDamping);
-  springRotX.update(dt, CONFIG.viewmodel.springStiffness, CONFIG.viewmodel.springDamping);
+  /* ---- 12.8 枪模弹簧 / 甩枪 / 步频 ---- */
+  updateReload(dt);
+  const vs = WC.viewmodelSpring;
+  const hSpeed = velocity.length();
+  const moveRatio = Math.min(hSpeed / Math.max(0.001, BASE.move.walkSpeed), 1.3);
 
-  const swayScale = 1 - 0.75 * adsT; // ADS 时衰减至 0.25x
-  const swayTargetX = THREE.MathUtils.clamp(
-    -frameDX * CONFIG.viewmodel.swayAmount,
-    -CONFIG.viewmodel.swayMax, CONFIG.viewmodel.swayMax
+  const swayScale = lerp(1, WC.motionAndCollision.adsSwayReduction, adsBlend);
+  const swayTargetX = clamp(
+    -frameDX * BASE.view.swayAmount,
+    -BASE.view.swayMax, BASE.view.swayMax
   ) * swayScale;
-  const swayTargetY = THREE.MathUtils.clamp(
-    -frameDY * CONFIG.viewmodel.swayAmount,
-    -CONFIG.viewmodel.swayMax, CONFIG.viewmodel.swayMax
+  const swayTargetY = clamp(
+    -frameDY * BASE.view.swayAmount,
+    -BASE.view.swayMax, BASE.view.swayMax
   ) * swayScale;
   const swayAlpha = 1 - Math.exp(-14 * dt);
   swayX += (swayTargetX - swayX) * swayAlpha;
   swayY += (swayTargetY - swayY) * swayAlpha;
 
-  const hSpeed = velocity.length();
-  const moveRatio = Math.min(hSpeed / Math.max(0.001, CONFIG.move.walkSpeed), 1.3);
   if (moveRatio > 0.04) {
-    bobPhase += dt * CONFIG.viewmodel.bobFreq * (0.55 + 0.45 * moveRatio);
+    bobPhase += dt * WC.motionAndCollision.walkBobFreq * (0.55 + 0.45 * moveRatio);
   }
-  const bobScale = CONFIG.viewmodel.bobAmp * moveRatio * (1 - 0.85 * adsT);
-  const bobX = Math.cos(bobPhase) * bobScale;
-  const bobY = Math.abs(Math.sin(bobPhase)) * bobScale;
+  const bobAmp = lerp(
+    WC.motionAndCollision.walkBobAmpHip,
+    WC.motionAndCollision.walkBobAmpAds,
+    adsBlend
+  ) * moveRatio;
+  const bobX = Math.cos(bobPhase) * bobAmp;
+  const bobY = Math.abs(Math.sin(bobPhase)) * bobAmp;
 
-  const baseX = THREE.MathUtils.lerp(hipPos.x, adsPos.x, adsT);
-  const baseY = THREE.MathUtils.lerp(hipPos.y, adsPos.y, adsT);
-  const baseZ = THREE.MathUtils.lerp(hipPos.z, adsPos.z, adsT);
+  const reloadProgress = reloading ? clamp(reloadTime / reloadTotal, 0, 1) : 0;
+  const reloadDip = reloading ? Math.sin(Math.PI * reloadProgress) : 0;
+
+  const baseX = lerp(hipPos.x, adsPos.x, adsBlend) + BASE.view.tacOffsetX * tacBlend;
+  const baseY = lerp(hipPos.y, adsPos.y, adsBlend) + BASE.view.tacOffsetY * tacBlend;
+  const baseZ = lerp(hipPos.z, adsPos.z, adsBlend);
 
   gun.position.set(
-    baseX + swayX + bobX,
-    baseY + swayY + bobY,
-    baseZ + springZ.value
-  );
-  gun.rotation.set(
-    THREE.MathUtils.lerp(hipRot.x, 0, adsT) + springRotX.value,
-    THREE.MathUtils.lerp(hipRot.y, 0, adsT),
-    THREE.MathUtils.lerp(hipRot.z, 0, adsT)
+    baseX + swayX + bobX + posSpring.value.x - braceBlend * 0.012,
+    baseY + swayY + bobY + posSpring.value.y - reloadDip * BASE.view.reloadDip,
+    baseZ + posSpring.value.z + compRatio * WC.motionAndCollision.wallPushbackMax
   );
 
-  /* ---- 12.10 枪口火光衰减 ---- */
+  gun.rotation.set(
+    lerp(hipRot.x, 0, adsBlend) + freeAimOffset.pitch * DEG + rotSpring.value.x +
+      compRatio * BASE.view.compressionPitch - reloadDip * BASE.view.reloadTilt,
+    lerp(hipRot.y, 0, adsBlend) + freeAimOffset.yaw * DEG + rotSpring.value.y,
+    lerp(hipRot.z, 0, adsBlend) + rotSpring.value.z +
+      BASE.view.tacRoll * tacBlend + reloadDip * BASE.view.reloadRoll + braceBlend * 0.02
+  );
+
+  gun.updateWorldMatrix(true, true);
+
+  /* ---- 12.9 开火节奏 ---- */
+  timeSinceShot += dt;
+  if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
+  if (dryCooldown > 0) dryCooldown = Math.max(0, dryCooldown - dt);
+
+  if (firing && fireCooldown <= 0) {
+    if (!reloading && ammo > 0) {
+      fireShot();
+      fireCooldown = 60 / Math.max(1, WC.mechanics.fireRateRPM);
+    } else if (!reloading) {
+      playDrySound();
+      fireCooldown = 0.22;
+    }
+  }
+
+  /* ---- 12.10 镜头后坐注入 / 回正 ---- */
+  const injectAlpha = 1 - Math.exp(-40 * dt);
+  if (Math.abs(pendingCamPitch) > 1e-7 || Math.abs(pendingCamYaw) > 1e-7) {
+    const stepP = pendingCamPitch * injectAlpha;
+    const stepY = pendingCamYaw * injectAlpha;
+    pitchObject.rotation.x += stepP;
+    yawObject.rotation.y += stepY;
+    camAccumPitch += stepP;
+    pendingCamPitch -= stepP;
+    pendingCamYaw -= stepY;
+  }
+
+  if (!firing && timeSinceShot > 0.06 && camAccumPitch > 1e-6) {
+    const recoverStep = camAccumPitch * (1 - Math.exp(-WC.cameraRecoil.recoverySpeed * dt));
+    pitchObject.rotation.x -= recoverStep;
+    camAccumPitch = Math.max(0, camAccumPitch - recoverStep);
+  }
+
+  pitchObject.rotation.x = clamp(pitchObject.rotation.x, -HALF_PI_LIMIT, HALF_PI_LIMIT);
+
+  /* ---- 12.11 弹簧积分 ---- */
+  posSpring.update(dt, vs.stiffness, vs.damping, vs.mass);
+  rotSpring.update(dt, vs.stiffness, vs.damping, vs.mass);
+
+  /* ---- 12.12 FOV / 开镜过渡 ---- */
+  const ease = adsBlend * adsBlend * (3 - 2 * adsBlend);
+  fovPunch *= Math.exp(-18 * dt);
+  if (fovPunch < 0.0005) fovPunch = 0;
+  const targetFov = lerp(BASE.aim.hipFov, BASE.aim.adsFov, ease) + fovPunch;
+  if (Math.abs(camera.fov - targetFov) > 1e-4) {
+    camera.fov = targetFov;
+    camera.updateProjectionMatrix();
+  }
+
+  /* ---- 12.13 激光 / 曳光 / 枪口火光 ---- */
+  muzzlePoint.updateWorldMatrix(true, false);
+  camera.updateWorldMatrix(true, false);
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+
+  laserLine.visible = tacBlend > 0.02;
+  if (laserLine.visible) {
+    laserOrigin.getWorldPosition(_origin);
+    muzzlePoint.getWorldQuaternion(_q);
+    _dir.set(0, 0, -1).applyQuaternion(_q);
+    raycaster.set(_origin, _dir);
+    raycaster.far = 80;
+    const lhits = raycaster.intersectObjects(collidables, false);
+    _end.copy(_origin).addScaledVector(_dir, 80);
+    if (lhits.length) _end.copy(lhits[0].point);
+    setLinePositions(laserLine, _origin, _end);
+    laserMat.opacity = 0.9 * tacBlend;
+  }
+
+  updateTracers(dt);
+
   if (muzzleTimer > 0) {
     muzzleTimer = Math.max(0, muzzleTimer - dt);
     const k = muzzleTimer / 0.05;
@@ -1102,7 +1770,7 @@ function update(dt) {
     muzzleLight.intensity = 0;
   }
 
-  /* ---- 12.11 靶标闪白恢复 ---- */
+  /* ---- 12.14 靶标闪白恢复 ---- */
   const nowMs = performance.now();
   for (let i = targetFlash.length - 1; i >= 0; i--) {
     const entry = targetFlash[i];
@@ -1113,20 +1781,73 @@ function update(dt) {
     }
   }
 
-  /* ---- 12.12 HUD ---- */
+  /* ---- 12.15 HUD / 遥测 ---- */
+  const sight = sightScreen();
+  if (WC.ballistics.trueSightMode && sight.visible) {
+    sightDotEl.style.opacity = '1';
+    sightDotEl.style.transform =
+      `translate(${clamp(sight.x, 3, window.innerWidth - 3).toFixed(1)}px, ` +
+      `${clamp(sight.y, 3, window.innerHeight - 3).toFixed(1)}px)`;
+  } else {
+    sightDotEl.style.opacity = '0';
+  }
+
   const gap = 5 +
-    Math.min(accumulatedPitch, 0.5) * 220 +
+    Math.min(camAccumPitch, 0.5) * 220 +
     Math.min(hSpeed, 12) * 0.9;
   crosshairEl.style.setProperty('--gap', gap.toFixed(1) + 'px');
-  crosshairEl.style.opacity = String(1 - adsT);
+  crosshairEl.style.opacity = String(1 - ease);
 
   stanceEl.textContent = crouching ? 'CROUCH' : 'STAND';
-  aimstateEl.textContent = adsHeld ? 'ADS' : 'HIP';
+  aimstateEl.textContent = tacBlend > 0.5 ? 'TAC' : (adsHeld ? 'ADS' : 'HIP');
 
-  /* ---- 12.13 清空本帧鼠标增量 ---- */
+  tmStance.textContent = tacBlend > 0.5
+    ? 'TAC-STANCE'
+    : adsBlend > 0.01
+      ? `ADS (${Math.round(adsBlend * 100)}%)`
+      : 'HIPFIRE';
+
+  const ctx = [];
+  if (braced) ctx.push('BRACED (依托减后坐)');
+  if (compRatio > 0.02) ctx.push('COMPRESSED (贴墙缩回)');
+  tmContext.textContent = ctx.length ? ctx.join(' + ') : 'FREE';
+  tmContext.className = 't-val' + (braced ? ' green' : (compRatio > 0.02 ? ' amber' : ''));
+
+  tmSight.textContent = `ΔX ${sight.dx.toFixed(1)} px, ΔY ${sight.dy.toFixed(1)} px`;
+  tmSpring.textContent = `${(rotSpring.velocity.length() * 180 / Math.PI).toFixed(0)} °/s`;
+
+  if (reloading) {
+    const remain = Math.max(0, reloadTotal - reloadTime);
+    tmAmmo.textContent = reloadType === 'fast'
+      ? `[FAST RELOADING... ${remain.toFixed(1)}s]`
+      : `[TACTICAL RELOADING... ${remain.toFixed(1)}s]`;
+    tmAmmo.className = 't-val amber';
+  } else {
+    tmAmmo.textContent = `${ammo} / ${Math.round(WC.mechanics.magCapacity)} [READY]`;
+    tmAmmo.className = 't-val' + (ammo === 0 ? ' red' : '');
+  }
+
+  bracedTagEl.classList.toggle('show', braced);
+
+  /* ---- 12.16 清空本帧鼠标增量 ---- */
   frameDX = 0;
   frameDY = 0;
 }
+
+window.__tacticade = {
+  state: () => ({
+    ammo,
+    reloading,
+    reloadType,
+    adsBlend,
+    tacActive,
+    tacBlend,
+    braced,
+    compRatio,
+    freeAim: { ...freeAimOffset },
+    trueSightMode: WC.ballistics.trueSightMode
+  })
+};
 
 let lastTime = performance.now();
 
