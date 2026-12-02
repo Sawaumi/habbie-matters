@@ -154,33 +154,33 @@ const DEFAULT_CONFIG = {
     strafeTiltSpeed: 10.0
   },
   aim: {
-    hipSensitivity: 0.0022,  // 基础鼠标灵敏度 (rad/px)
+    hipSensitivity: 0.0017,  // 基础鼠标灵敏度 (rad/px)
     hipFov: 75,
-    adsFov: 52,
-    adsLerpSpeed: 16.0       // 开镜速度
+    adsFov: 36,
+    adsLerpSpeed: 12.0       // 开镜速度
   },
   recoil: {
-    rpm: 650,                // 射速 (发/分钟)
-    firstShotMult: 1.8,      // 首发射击后坐力倍率
-    verticalKick: 0.022,     // 单发垂直上跳 (rad)
-    horizontalRange: 0.012,  // 单发水平随机偏移幅度 (rad)
+    rpm: 790,                // 射速 (发/分钟)
+    firstShotMult: 1.35,     // 首发射击后坐力倍率
+    verticalKick: 0.011,     // 单发垂直上跳 (rad)
+    horizontalRange: 0.004,  // 单发水平随机偏移幅度 (rad)
     kickSnappiness: 28.0,    // 后坐力注入速度（越大越脆）
-    recoveryDelay: 0.11,     // 停火后开始回正的延迟 (s)
-    recoverySpeed: 10.0,     // 自动回正速度
+    recoveryDelay: 0.06,     // 停火后开始回正的延迟 (s)
+    recoverySpeed: 13.5,     // 自动回正速度
     crouchMult: 0.72,        // 下蹲后坐力倍率
     adsMult: 0.85,           // 开镜后坐力倍率
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
     smoothingMult: 0.55      // 触发跟枪减抖时的水平后坐力倍率
   },
   viewmodel: {
-    kickZ: 0.065,            // 开火枪身后坐位移 (m)
-    kickRotX: 0.11,          // 开火枪口上扬角度 (rad)
-    springStiffness: 260.0,  // 弹簧刚度
-    springDamping: 18.0,     // 弹簧阻尼
-    swayAmount: 0.0018,      // 甩枪惯性幅度
+    kickZ: 0.04,             // 开火枪身后坐位移 (m)
+    kickRotX: 0.06,          // 开火枪口上扬角度 (rad)
+    springStiffness: 440.0,  // 弹簧刚度
+    springDamping: 16.0,     // 弹簧阻尼
+    swayAmount: 0.0028,      // 甩枪惯性幅度
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
-    bobAmp: 0.012,           // 步频晃动幅度
+    bobAmp: 0.019,           // 步频晃动幅度
     fovPunch: 0.6            // 开火瞬间 FOV 扩张度数
   }
 };
