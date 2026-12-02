@@ -1,0 +1,480 @@
+# design.md — 当前实现设计（唯一事实）
+
+> **维护规则**：本文件是项目的唯一设计事实。任何行为、参数、默认值或交互改动，都必须先更新本文件，再推送。
+> 依据：`index.html` 当前实现（2026-12-03）。`guidelines/fps.md`、`README.md`、`handoff.final.md` 暂不作为规范维护。
+
+---
+
+## 1. 运行与交付约束
+
+- 单文件应用：HTML / CSS / `<script type="module">` 全部在 `index.html`；无构建步骤、无包管理器、无本地静态资源、无测试套件。
+- 依赖通过 importmap 从 unpkg 加载，运行时需要联网：
+  - `three@0.160.0`
+  - `lil-gui@0.19.2`
+- 本地验证用任意静态服务器（如 `python -m http.server`）打开，不用 `file://`。
+- 部署：GitHub Pages 从 `main` 根目录构建，push 即上线；未经要求不推送。
+- 公开仓库：不提交密钥、token 或个人凭据。
+
+---
+
+## 2. 默认值系统
+
+- `DEFAULT_CONFIG` 是唯一默认值来源；`CONFIG = structuredClone(DEFAULT_CONFIG)` 只是运行时克隆。
+- 调参面板直接读写 `CONFIG`。
+- **本地持久化（仅本地开发）**：`localhost` / `127.0.0.1` / `::1` 下，任一控件变化即写入 `localStorage`，下次启动自动恢复。
+- **线上 Pages**：不读取也不写入 `localStorage`，并会清除已有 key；刷新后始终回到上传的 `DEFAULT_CONFIG`。
+- 发布默认值的方式仍然是把 **Copy Config JSON** 的结果写回 `DEFAULT_CONFIG`；本地存储只影响当前浏览器的本地开发会话。
+- **Reset Defaults**：恢复 `DEFAULT_CONFIG` 的默认值；本地开发时同时覆盖写入本地存储。
+- 面板底部按钮：`Reset Defaults`、`Copy Config JSON`（剪贴板失败时回退到 textarea + `execCommand`）。
+
+### 2.1 默认配置
+
+```json
+{
+  "move": {
+    "walkSpeed": 6.5,
+    "crouchSpeed": 3.2,
+    "adsSpeedMult": 0.65,
+    "accel": 65,
+    "friction": 11,
+    "standHeight": 1.7,
+    "crouchHeight": 1.1,
+    "crouchLerpSpeed": 14,
+    "strafeTiltMax": 0.022,
+    "strafeTiltSpeed": 10
+  },
+  "aim": {
+    "hipSensitivity": 0.0012,
+    "hipFov": 68,
+    "adsFov": 44,
+    "adsLerpSpeed": 12,
+    "adsMode": "toggle",
+    "holoBulletFollow": 0.65,
+    "hipBulletFollow": 0.35,
+    "holoRingDist": 15
+  },
+  "recoil": {
+    "rpm": 650,
+    "firstShotMult": 1.35,
+    "verticalKick": 0.017,
+    "verticalRandom": 0.004,
+    "horizontalRange": 0.004,
+    "horizontalFixed": 0.0015,
+    "kickSnappiness": 19,
+    "recoveryDelay": 100,
+    "recoverySpeed": 11.5,
+    "crouchMult": 0.72,
+    "adsMult": 0.85,
+    "smoothingEnabled": false,
+    "smoothingThreshold": 4,
+    "smoothingMult": 0.55,
+    "curveStep": 100,
+    "curveDecay": 500,
+    "vertCurve": [
+      { "t": 0, "v": 1.0 },
+      { "t": 350, "v": 1.15 },
+      { "t": 700, "v": 1.3 },
+      { "t": 1000, "v": 1.45 }
+    ],
+    "horizCurve": [
+      { "t": 0, "v": 1.0 },
+      { "t": 350, "v": 1.08 },
+      { "t": 700, "v": 1.16 },
+      { "t": 1000, "v": 1.24 }
+    ]
+  },
+  "viewmodel": {
+    "kickZ": 0.04,
+    "kickPitch": 0.06,
+    "kickYaw": 0.02,
+    "kickRoll": 0.03,
+    "randomPitch": 0.008,
+    "randomYaw": 0.009,
+    "randomRoll": 0.012,
+    "kickTime": 60,
+    "returnTime": 140,
+    "recenterDelay": 300,
+    "adsKickScale": 0.15,
+    "swayAmount": 0.0028,
+    "swayRotAmount": 0.005,
+    "swayMax": 0.04,
+    "bobFreq": 10,
+    "bobAmp": 0.019,
+    "fovPunch": 0.6
+  }
+}
+```
+
+### 2.2 本地存储（仅本地开发）
+
+- 启用条件：`location.hostname` 为 `localhost` / `127.0.0.1` / `::1`；其他 host（含 GitHub Pages）直接跳过读写，并清除已有 key。
+- KEY：`repechage.config.v1`。
+- 启动顺序：`CONFIG = structuredClone(DEFAULT_CONFIG)` → 读取存储并合并 → 初始化 GUI / 场景。
+- 合并规则：
+  - 只接受 `DEFAULT_CONFIG` 中已存在的键，未知键忽略；
+  - 类型必须与默认值一致（number / boolean / string）；
+  - number 必须是有限值；
+  - `adsMode` 只接受 `hold` / `toggle`；
+  - `vertCurve` / `horizCurve` 逐点校验并按新范围钳制；
+  - 解析失败、存储不可用（隐私模式等）时静默回退默认值。
+- 保存时机：本地开发下，所有值控件（滑块 / 复选框 / 下拉）的 `onChange` 立即写入 `JSON.stringify(CONFIG)`；`Reset Defaults` 也会写入。
+- 存储内容为完整 `CONFIG`；之后修改 `DEFAULT_CONFIG` 不会覆盖本地已保存值，除非用户执行 Reset。
+- 线上部署不持久化，因此刷新/重新访问都会使用本次上传的默认参数。
+
+---
+
+## 3. 渲染与相机层级
+
+- `THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })`；`pixelRatio = min(devicePixelRatio, 2)`；ACES Filmic，`exposure = 1.05`。
+- 相机：`PerspectiveCamera(hipFov, aspect, 0.02, 200)`。
+- 层级：
+
+```text
+scene
+└─ yawObject          水平旋转 + 玩家世界坐标
+   └─ pitchObject     俯仰
+      └─ camera       rotation.z 平移微倾、fov
+         └─ viewmodelRoot   枪模根节点（整体旋转扰动）
+            └─ gun            枪模（位置 / 旋转 / 计时弹簧）
+```
+
+- 玩家出生：`(0, standHeight, 6)`。
+- 主循环：`requestAnimationFrame`，`dt = min((now - lastTime) / 1000, 0.05)`；先 `update(dt)`，再 `render`。
+
+---
+
+## 4. 输入
+
+- Pointer Lock：点击画布调用 `requestPointerLock({ unadjustedMovement: true })`，失败降级为无参调用；点击调参面板不触发。
+- 按键：`W/A/S/D` 移动，`ControlLeft` / `KeyC` 按住下蹲，鼠标左键按住开火，右键开镜（`contextmenu` 已屏蔽）。
+- 鼠标增量：`frameDX = Σ movementX`，`frameDY = -Σ movementY`（向上为正），每帧末清零。
+- ESC 解锁后清空开火 / 开镜 / 按键 / 帧增量；`blur` 同样清空。
+- 开镜模式由 `CONFIG.aim.adsMode` 决定：
+  - `hold`：右键按下开镜，松开收起；
+  - `toggle`：右键按下翻转 `adsHeld`，松开不改变；
+  - 解锁鼠标 / 失焦时强制退出开镜。
+
+灵敏度：
+
+```text
+zoomScale = tan(fov/2) / tan(hipFov/2)
+sens      = hipSensitivity * zoomScale
+dYaw      = -frameDX * sens
+dPitch    =  frameDY * sens
+```
+
+俯仰限制：`±(π/2 - 0.05)`。
+
+---
+
+## 5. 移动（Source 风格）
+
+- 水平速度 `velocity (vx, vz)`：
+  1. 摩擦：`drop = speed * friction * dt`，`newSpeed = max(0, speed - drop)`；
+  2. 输入：`accel * dt` 沿 `wishDir` 累加（W/S 前后、A/D 左右，按 yaw 变换）；
+  3. 限速：`maxSpeed = (crouching ? crouchSpeed : walkSpeed) * (adsHeld ? adsSpeedMult : 1)`；
+  4. 位移：`pos += velocity * dt`。
+- 无活动范围限制（已移除空气墙），玩家可以走出地板。
+- 下蹲高度：`yawObject.position.y` 向 `standHeight` / `crouchHeight` 指数插值，速率 `crouchLerpSpeed`。
+- 平移微倾：`camera.rotation.z` 向 `(A - D) * strafeTiltMax` 指数插值，速率 `strafeTiltSpeed`。
+
+---
+
+## 6. 后坐力（注入式）
+
+状态：`pendingPitch`、`pendingYaw`、`accumulatedPitch`、`shotCount`、`timeSinceLastShot`、`fireCooldown`。
+
+开火节奏：`fireCooldown = 60 / rpm`；按住左键且冷却结束时触发 `fireShot()`。
+
+单发倍率：
+
+```text
+mult = (shotCount === 1 ? firstShotMult : 1) * (crouching ? crouchMult : 1) * (adsHeld ? adsMult : 1)
+```
+
+跟枪减抖（移动视角时同时压低后坐力与散布；关闭时完全恢复原始值）：
+
+```text
+smoothMult = (smoothingEnabled && |frameDX| > smoothingThreshold) ? smoothingMult : 1
+curveVert  = curve(fireTime, vertCurve)     // 关键帧 + 单调三次 Hermite 插值
+curveHoriz = curve(fireTime, horizCurve)
+shotPitch  = (verticalKick + (random*2-1) * verticalRandom) * mult * smoothMult * curveVert
+shotYaw    = (horizontalFixed + (random*2-1) * horizontalRange) * mult * smoothMult * curveHoriz
+pendingPitch += shotPitch
+pendingYaw   += shotYaw
+fireTime      = min(1000, fireTime + curveStep)
+```
+
+- 垂直后坐 = 固定 `verticalKick` + 随机 `verticalRandom`。
+- 水平后坐 = 固定带符号 `horizontalFixed` + 随机 `horizontalRange`。
+- 后坐力曲线：横轴为连续开火时间 `fireTime`（ms），纵轴为倍率（标准值 1）。
+  - 每开一枪 `fireTime += curveStep`，上限 1000ms；
+  - 未开火时 `fireTime = max(0, fireTime - curveDecay * dt)`（`curveDecay` 单位 ms/s，面板最大 5000）；
+  - 垂直 / 水平各是一条关键帧曲线（`CONFIG.recoil.vertCurve` / `horizCurve`），在面板 Curve 文件夹内用 Canvas 直接增删 / 拖动关键帧；
+  - 曲线纵轴范围 -3 到 +3，标准值 ±1；编辑器画有 +1 / -1 两条标定线；
+  - 关键帧之间使用单调三次 Hermite 插值；倍率 <1 减后坐、>1 加后坐、负值反向。
+
+每帧顺序：
+
+1. 玩家鼠标输入写入 `yawObject.rotation.y` / `pitchObject.rotation.x`；向下压枪优先抵扣 `accumulatedPitch`。
+2. 注入：`alpha = 1 - exp(-kickSnappiness * dt)`，`step = pending * alpha` 加到相机与 `accumulatedPitch`，并从 pending 扣除。
+3. 回正：未开火且 `timeSinceLastShot * 1000 > recoveryDelay`（`recoveryDelay` 单位 ms）时 `shotCount = 0`，`accumulatedPitch` 按 `recoverySpeed` 指数衰减并同步扣除 `pitchObject.rotation.x`。
+4. 俯仰再次 clamp。
+
+---
+
+## 7. 枪模与全息瞄具
+
+- 枪模根：`gun`（`viewmodelRoot` 子节点）。
+- 腰射：`hipPos = (0.22, -0.22, -0.45)`，`hipRot = (0, 0, -0.012)`（位置可以不对齐屏幕中心，但枪身正对前方，只保留轻微侧倾）。
+- 开镜：`adsPos = (0, -sightY, -0.32)`，旋转线性插值到 0。
+- 镜窗中心高度：`sightY = 0.145`（枪模局部）。`adsPos.y = -sightY` 使开镜时 `y = sightY` 的点投影到屏幕中心。
+
+全息瞄具（均在 `gun` 局部）：
+
+| 部件 | 位置 / 尺寸 |
+| :--- | :--- |
+| 底座 | `(0, 0.062, 0)`，`0.044 × 0.016 × 0.10` |
+| 立柱 | `(0, 0.098, 0)`，`0.018 × 0.072 × 0.018` |
+| 镜框 | 外框 `0.048 × 0.036`，四条 `0.004` 宽长条，中心 `y = sightY` |
+| 模板窗口 `holoGlass` | `(0, sightY, -0.004)`，`0.046 × 0.034`，`colorWrite: false`、`depthWrite: false`、`stencilRef: 1` |
+| 外圈 `holoRing` | `(0, sightY, -holoRingDist)`，`0.42 × 0.42` |
+| 中心点 `holoDot` | `(0, sightY, -60)`，`1.68 × 1.68` |
+
+- `holoRing` 只画细圆环 + 四向刻度；`holoDot` 只画中心红点；两者 `renderOrder = 2`、`depthTest: false`、`toneMapped: false`、`fog: false`、`EqualStencilFunc`，只在模板窗口内显示。
+- 两平面均挂在 `gun` 上，枪体任何偏移/旋转都会带动全息分化。
+- 外圈距离滑块：`holoRingDist` 改变 `holoRing.position.z = -dist` 并 `scale = dist / 15`，保持视觉大小。
+- 弹道参考点使用远平面 `holoDot`，不再使用不可见瞄准点。
+
+枪模位置 / 旋转：
+
+```text
+kickScale = lerp(1, adsKickScale, adsT)
+kick      = ((springRotX + driftPitch), (springRotY + driftYaw), (springRotZ + driftRoll)) * kickScale
+base      = lerp(hipPos, adsPos, adsT)
+baseRot   = lerp(hipRot, 0, adsT)
+
+GUN_PIVOT = (0, 0.002, -0.29)          // 护木旋转轴（非扳机手）
+gun.rotation = baseRot + kick
+gun.position = base + (swayX, swayY, 0) + (bobX, bobY, 0)
+             + (0, 0, springZ.value)
+             + (GUN_PIVOT - R(kick) * GUN_PIVOT)
+```
+
+- `adsKickScale` 默认 0.15：开镜开火时反解枪收到的 kick，只保留 15% 作为净扰动，使红点保持在屏幕中心附近；腰射完整保留 kick。
+- kick 以护木 `GUN_PIVOT` 为旋转轴：护木点位置保持不变，握把 / 枪托随旋转后摆。
+- `springZ` 始终完整，用于后坐位移。
+
+甩枪（位置）：目标 `clamp(-frameDX * swayAmount, ±swayMax) * (1 - 0.75 * adsT)`，`frameDY` 同理用于 Y；指数平滑速率 14。
+
+甩枪（旋转）：`viewmodelRoot.rotation` 目标
+`clamp(-frameDY * swayRotAmount, ±swayRotAmount * 8) * (1 - 0.65 * adsT)`（Y 轴用 `frameDX`），同一指数平滑；ADS 时衰减至 0.35x。
+
+步频：
+
+```text
+moveRatio = min(hSpeed / walkSpeed, 1.3)
+phase += dt * bobFreq * (0.55 + 0.45 * moveRatio)   // moveRatio > 0.04
+bobScale = bobAmp * moveRatio * (1 - 0.85 * adsT)
+bobX = cos(phase) * bobScale
+bobY = |sin(phase)| * bobScale
+```
+
+---
+
+## 8. Viewmodel 后座与随机扰动
+
+四个独立弹簧：`springZ`、`springRotX`、`springRotY`、`springRotZ`，使用 `TimedSpring` 解析解。
+
+- 上升阶段（临界阻尼）：`ω = SPRING_SETTLE / T`，`T = kickTime / 1000`；`x(t) = target + (A + B·t)·e^(-ωt)`，`A = x0 - target`，`B = v0 + ω·A`；在 `kickTime` 内到达约 99.3%。
+- 回归阶段（临界阻尼）：`T = returnTime / 1000`，目标为 0；在 `returnTime` 内回到约 99.3% 的零位。
+- 每次开火同时做两件事：
+  1. **固定后座**：给弹簧设置目标 `kickZ` / `kickPitch` / `±kickYaw` / `±kickRoll`，由弹簧上升再回归 0；
+  2. **随机扰动**：累积 `driftPitch/Yaw/Roll += ±randomPitch/Yaw/Roll`，不随弹簧回归。
+- 枪体旋转 = `(弹簧值 + drift) × adsKickScale`；ADS 时随机扰动与后座一起按 `adsKickScale` 缩小。
+- 停火后 `timeSinceLastShot * 1000 > recenterDelay` 时，drift 以 `returnTime` 的时标指数回正到 0，实现总 viewmodel 回正。
+- 四个轴共用 `kickTime` / `returnTime`；`recenterDelay` 控制回正开始时间。
+
+每次开火（`fireShot`）：
+
+```text
+springZ.kick(kickZ)
+springRotX.kick(kickPitch)
+springRotY.kick(±kickYaw)
+springRotZ.kick(±kickRoll)
+driftPitch += ±randomPitch
+driftYaw   += ±randomYaw
+driftRoll  += ±randomRoll
+```
+
+- `±` 为随机方向。
+- 后座回归只作用于弹簧，不影响随机扰动；随机扰动累积成枪口在准星范围内的随机扩散，停火后由 `recenterDelay` 触发回正。
+
+---
+
+## 9. Hitscan / 命中反馈
+
+- `raycaster.far = 120`。
+- 开火时先 `camera.updateMatrixWorld(true)`，防止矩阵滞后 1 帧。
+
+弹道方向（与预测命中点共用）：
+
+```text
+followWeight = lerp(hipBulletFollow, holoBulletFollow, adsT)
+rayTarget    = lerp((0,0), holoDot 的 NDC 投影, followWeight)
+raycaster.setFromCamera(rayTarget, camera)
+```
+
+- 腰射时按 `hipBulletFollow`、开镜时按 `holoBulletFollow` 跟随枪体上的全息红点；`adsT` 在两者之间平滑过渡。
+- 权重为 0 时弹道完全回到屏幕中心；为 1 时完全跟随枪体瞄点。
+- 命中第一个 `collidables` 物体：
+  - 弹孔：沿法线偏移 `0.005m`，对象池 60 个，`CircleGeometry(0.024)`，亮红 `0xff2a2a`，随机 Z 旋转；
+  - 靶标命中：`emissive` 闪白（强度 1.6，80ms 恢复）；Hitmarker 显示 120ms（躯干白、爆头红并放大 1.3）；
+  - 命中音效：普通 1800Hz，爆头 2600Hz + 3200Hz。
+
+### 9.1 实际预测命中点（HUD）
+
+- DOM：`#impact`，7px 亮红圆点 + 发光描边。
+- 每帧在更新末尾调用：使用与开火完全相同的 `computeAimNDC()` 发射线，取第一个命中的世界坐标，`project(camera)` 后换算成 CSS 像素，写入 `transform`。
+- 无命中时 `opacity = 0`；有命中时 `opacity = 1`。
+
+---
+
+## 10. 场景
+
+- 天空：Canvas 垂直渐变 `#eef5fd → #cfdeef → #a7bacf`，作为 `scene.background`。
+- 雾：`Fog(0xc3d3e4, 30, 95)`。
+- 灯光：半球光 `0xcfe0ff / 0x2a1f18` 强度 2.0；方向光 `0xfff2e0` 强度 3.2（位置 `(6,14,-4)`）；补光 `0x8fb6ff` 强度 1.0（位置 `(-9,7,10)`）。
+- 地面：30×30 网格地板 + `z = -24` 延伸段 30×18；Canvas 生成深灰网格纹理（底色 `#272c33`）。
+- 墙面（白色调）：后墙 `0xe8e8e8`、两侧 `0xe3e3e3`、前墙 `0xdedede`；高度 6m。
+- 侧墙灯带：`0x2f5f84` 细长发光条。
+- 距离标线：`z = -10 / -20 / -30`，地面蓝线 + 两侧 `10 m / 20 m / 30 m` 标牌。
+- 靶标 5 个：`(-8,-10)`、`(8,-10)`、`(-4,-20)`、`(4,-20)`、`(0,-30)`；整体 `group.scale = 1.5`（150% 大小）；躯干 `0.62 × 1.15 × 0.22`（`y = 0.78`），头部 `0.27³`（`y = 1.62`），`userData = { isTarget, isHead }`。
+- 枪口火光：`0.13 × 0.13` 加色平面 + 点光源，持续 0.05s 衰减。
+
+---
+
+## 11. 音效（Web Audio 纯合成）
+
+首次点击锁鼠标时初始化 `AudioContext`；主增益 0.5，经 DynamicsCompressor（threshold -14，ratio 6）。
+
+- 枪声：
+  - 低频冲击：正弦波 150Hz → 40Hz（0.06s），0.13s 衰减；
+  - 高频脆响：白噪声 + 带通 1200Hz（Q = 1.2），0.09s 衰减。
+- 命中音：普通 1800Hz / 0.04s；爆头 2600Hz + 3200Hz / 0.07s。
+- 依赖外部音频文件：无。
+
+---
+
+## 12. HUD
+
+- 动态十字准星：4 条短线，间距
+  `gap = 5 + min(accumulatedPitch, 0.5) * 220 + min(hSpeed, 12) * 0.9`（px）；
+  开镜时 `opacity = 1 - adsT` 淡出。
+- Hitmarker：中心 X 形短线，躯干白 / 爆头红。
+- 预测命中点：见 9.1。
+- 左下状态：`STAND / CROUCH` 与 `HIP / ADS`。
+- 未锁定时显示操作提示；`toast` 用于重置 / 复制反馈。
+
+---
+
+## 13. 调参面板（lil-gui）
+
+`new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 })`；`maxHeight: 100vh`、纵向滚动；对 `pointerdown / mousedown / click / contextmenu / wheel` 阻止冒泡（**不拦截 mouseup**，否则滑块会黏住）。
+
+四个文件夹，共 **43 个滑块 + 1 个复选框 + 1 个下拉 + 1 个曲线编辑器**：
+
+### Recoil（默认展开）
+
+| 参数 | 名称 | min | max | step |
+| :--- | :--- | :---: | :---: | :---: |
+| `rpm` | 射速 (RPM) | 200 | 1200 | 10 |
+| `firstShotMult` | 首发射击倍率 | 1.0 | 3.0 | 0.05 |
+| `verticalKick` | 垂直后坐力 | 0.005 | 0.06 | 0.001 |
+| `verticalRandom` | 垂直随机量 | 0.0 | 0.02 | 0.001 |
+| `horizontalRange` | 水平随机抖动 | 0.0 | 0.04 | 0.001 |
+| `horizontalFixed` | 固定水平后坐 | -0.02 | 0.02 | 0.001 |
+| `kickSnappiness` | 注入脆度 | 5.0 | 60.0 | 1.0 |
+| `recoveryDelay` | 回正延迟 (ms) | 0 | 400 | 10 |
+| `recoverySpeed` | 回正速度 | 1.0 | 25.0 | 0.5 |
+| `crouchMult` | 下蹲减后坐倍率 | 0.3 | 1.0 | 0.02 |
+| `adsMult` | 开镜减后坐倍率 | 0.3 | 1.0 | 0.02 |
+| `smoothingEnabled` | 启用跟枪减抖 | — | — | 复选框 |
+| `smoothingThreshold` | 跟枪减抖阈值 | 0.0 | 15.0 | 0.5 |
+| `smoothingMult` | 跟枪减抖倍率 | 0.2 | 1.0 | 0.05 |
+| `curveStep` | 开火时间增量 (ms) | 0 | 400 | 10 |
+| `curveDecay` | 开火时间衰减 (ms/s) | 0 | 5000 | 50 |
+
+### Curve（后坐力曲线，自定义编辑器）
+
+- 面板内嵌两个 Canvas：上为垂直、下为水平，横轴 0–1000ms，纵轴 -3–+3，画有 `+1` / `-1` 两条标定线和 0 基准线。
+- 左键空白处添加关键帧；左键拖动移动；右键删除（至少保留 1 个）。
+- 关键帧保存在 `CONFIG.recoil.vertCurve` / `horizCurve`（`[{ t, v }]`），拖动/增删后实时写入 localStorage。
+- 采样使用单调三次 Hermite 插值（关键帧之间平滑且不过冲）；倍率可为负，负值反向后坐。
+- 编辑器不是滑块，不占用滑块计数。
+
+### Viewmodel（默认展开）
+
+| 参数 | 名称 | min | max | step |
+| :--- | :--- | :---: | :---: | :---: |
+| `kickZ` | 枪身后座位移 | 0.0 | 0.15 | 0.005 |
+| `kickPitch` | 枪体俯仰后座 | 0.0 | 0.3 | 0.005 |
+| `kickYaw` | 枪体偏航后座 | 0.0 | 0.15 | 0.005 |
+| `kickRoll` | 枪体滚转后座 | 0.0 | 0.15 | 0.005 |
+| `randomPitch` | 俯仰随机范围 | 0.0 | 0.03 | 0.001 |
+| `randomYaw` | 偏航随机范围 | 0.0 | 0.03 | 0.001 |
+| `randomRoll` | 滚转随机范围 | 0.0 | 0.04 | 0.001 |
+| `kickTime` | 后座上升时间 (ms) | 20 | 300 | 10 |
+| `returnTime` | 后座回归时间 (ms) | 20 | 400 | 10 |
+| `recenterDelay` | 回正延迟 (ms) | 0 | 2000 | 50 |
+| `adsKickScale` | 开镜扰动保留 | 0.0 | 1.0 | 0.01 |
+| `swayAmount` | 甩枪惯性 | 0.0 | 0.005 | 0.0002 |
+| `swayRotAmount` | 甩枪偏转幅度 | 0.0 | 0.008 | 0.0002 |
+| `bobAmp` | 步频晃动幅度 | 0.0 | 0.03 | 0.001 |
+| `fovPunch` | 开火FOV扩张 | 0.0 | 3.0 | 0.1 |
+
+### Move（默认折叠）
+
+| 参数 | 名称 | min | max | step |
+| :--- | :--- | :---: | :---: | :---: |
+| `walkSpeed` | 站立移速 | 3.0 | 12.0 | 0.5 |
+| `crouchSpeed` | 下蹲移速 | 1.5 | 6.0 | 0.2 |
+| `adsSpeedMult` | 开镜移速倍率 | 0.3 | 1.0 | 0.05 |
+| `accel` | 起步加速度 | 20 | 120 | 5 |
+| `friction` | 地面摩擦力 | 2.0 | 20.0 | 0.5 |
+| `strafeTiltMax` | 平移微倾幅度 | 0.0 | 0.06 | 0.002 |
+
+### Aim（默认折叠）
+
+| 参数 | 名称 | min | max | step |
+| :--- | :--- | :---: | :---: | :---: |
+| `hipSensitivity` | 鼠标灵敏度 | 0.0005 | 0.006 | 0.0001 |
+| `hipFov` | 腰射 FOV | 60 | 110 | 1 |
+| `adsFov` | 开镜 FOV | 30 | 75 | 1 |
+| `adsLerpSpeed` | 开镜速度 | 5.0 | 30.0 | 1.0 |
+| `adsMode` | 开镜模式 (hold / toggle) | — | — | 下拉 |
+| `holoBulletFollow` | 全息弹道跟随权重 | 0.0 | 1.0 | 0.05 |
+| `hipBulletFollow` | 腰射跟随权重 | 0.0 | 1.0 | 0.05 |
+| `holoRingDist` | 外圈成像距离 | 5 | 60 | 1 |
+
+---
+
+## 14. 已知取舍
+
+- 弹道是「屏幕中心 ↔ 全息红点」的加权混合，不是完全物理弹道；腰射权重 `hipBulletFollow`、开镜权重 `holoBulletFollow`，设为 1 时完全跟随枪体瞄点。
+- 全息分化与枪模共用 `gun` 变换，枪体任何旋转/位移都会带动瞄点与预测命中点；开镜时以护木为旋转轴反解并补偿 kick，净扰动只保留 `adsKickScale`。
+- `kickTime` / `returnTime` 单位为 ms，目前为四轴共用；回归只作用于后座弹簧，随机扰动累积不回归；停火 `recenterDelay` 后随机扰动以 `returnTime` 的时标回正。
+- 垂直后坐包含固定 + 随机两部分；水平后坐包含固定（带符号）+ 随机两部分。
+- 项目没有自动化测试；手感与视觉验收由用户人工完成。
+
+---
+
+## 15. 推送前维护清单
+
+推送前逐项确认，并更新本文件：
+
+1. 行为 / 参数 / 默认值是否与第 2.1 节一致；
+2. 面板滑块数量与范围是否与第 13 节一致（当前 43 滑块 + 1 复选框 + 1 下拉 + 曲线编辑器）；
+3. 新增或删除的交互、HUD、场景元素是否写入对应章节；
+4. 本地存储的 key、合并规则与保存时机是否与第 2.2 节一致；
+5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、交互符合本文件）。

@@ -49,6 +49,17 @@
   #hitmarker.head { transform: scale(1.3); }
   #hitmarker.head i { background: #ff3b3b; box-shadow: 0 0 7px rgba(255, 40, 40, .95); }
 
+  /* ---------- predicted impact ---------- */
+  #impact {
+    position: fixed; left: 0; top: 0;
+    width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: #ff3b3b;
+    box-shadow: 0 0 6px rgba(255, 59, 59, .95), 0 0 1px rgba(255, 255, 255, .9);
+    opacity: 0; z-index: 12; pointer-events: none;
+    transition: opacity .05s linear;
+  }
+
   /* ---------- status ---------- */
   #status {
     position: fixed; left: 16px; bottom: 14px;
@@ -96,6 +107,20 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* ---------- recoil curve editor ---------- */
+  .curve-editor { padding: 6px 8px 10px; box-sizing: border-box; }
+  .curve-block { margin-bottom: 8px; }
+  .curve-title { font-size: 11px; color: #cfe4ff; margin-bottom: 4px; letter-spacing: .04em; }
+  .curve-canvas {
+    position: static; inset: auto; z-index: auto;
+    display: block; width: 100%; height: 118px;
+    background: rgba(4, 9, 15, .55);
+    border: 1px solid rgba(120, 170, 220, .28);
+    border-radius: 3px; cursor: crosshair;
+    touch-action: none;
+  }
+  .curve-hint { margin-top: 3px; font-size: 9.5px; color: rgba(190, 210, 230, .5); letter-spacing: .03em; }
+
   .lil-gui.root { z-index: 30; }
 </style>
 <script type="importmap">
@@ -117,6 +142,7 @@
     <span class="ch right"></span>
   </div>
   <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  <div id="impact"></div>
   <div id="status">
     <div class="line1"><span id="stance">STAND</span><span class="sep">·</span><span id="aimstate">HIP</span></div>
     <div class="line2">WASD 移动 · CTRL / C 下蹲 · 左键 开火 · 右键 开镜 · ESC 解锁鼠标</div>
@@ -157,28 +183,56 @@ const DEFAULT_CONFIG = {
     hipSensitivity: 0.0012,  // 基础鼠标灵敏度 (rad/px)
     hipFov: 68,
     adsFov: 44,
-    adsLerpSpeed: 12.0       // 开镜速度
+    adsLerpSpeed: 12.0,      // 开镜速度
+    adsMode: 'toggle',       // 开镜模式：hold = 按住右键，toggle = 按一下切换
+    holoBulletFollow: 0.65,  // 开镜时子弹跟随全息瞄点的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
+    hipBulletFollow: 0.35,   // 腰射时子弹跟随枪体指向的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
+    holoRingDist: 15         // 全息外圈成像距离 (m)，调整时按比例缩放保持视觉大小
   },
   recoil: {
     rpm: 650,                // 射速 (发/分钟)
     firstShotMult: 1.35,     // 首发射击后坐力倍率
     verticalKick: 0.017,     // 单发垂直上跳 (rad)
+    verticalRandom: 0.004,   // 垂直随机量 (rad，叠加在 verticalKick 上)
     horizontalRange: 0.004,  // 单发水平随机偏移幅度 (rad)
+    horizontalFixed: 0.0015, // 固定水平后坐 (rad，带符号)
     kickSnappiness: 19.0,    // 后坐力注入速度（越大越脆）
-    recoveryDelay: 0.1,      // 停火后开始回正的延迟 (s)
+    recoveryDelay: 100,      // 停火后开始回正的延迟 (ms)
     recoverySpeed: 11.5,     // 自动回正速度
     crouchMult: 0.72,        // 下蹲后坐力倍率
     adsMult: 0.85,           // 开镜后坐力倍率
     smoothingEnabled: false, // 跟枪减抖总开关（false = 关闭机制）
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
-    smoothingMult: 0.55      // 触发跟枪减抖时的水平后坐力倍率
+    smoothingMult: 0.55,     // 触发跟枪减抖时的水平后坐力倍率
+    curveStep: 100,          // 每次开火增加的开火时间 (ms)
+    curveDecay: 500,         // 不开火时每秒减少的开火时间 (ms/s)
+    vertCurve: [             // 垂直后坐倍率曲线（开火时间 ms → 倍率，标准值 ±1）
+      { t: 0, v: 1.0 },
+      { t: 350, v: 1.15 },
+      { t: 700, v: 1.3 },
+      { t: 1000, v: 1.45 }
+    ],
+    horizCurve: [            // 水平后坐倍率曲线
+      { t: 0, v: 1.0 },
+      { t: 350, v: 1.08 },
+      { t: 700, v: 1.16 },
+      { t: 1000, v: 1.24 }
+    ]
   },
   viewmodel: {
-    kickZ: 0.04,             // 开火枪身后坐位移 (m)
-    kickRotX: 0.06,          // 开火枪口上扬角度 (rad)
-    springStiffness: 440.0,  // 弹簧刚度
-    springDamping: 16.0,     // 弹簧阻尼
+    kickZ: 0.04,             // 枪身后座位移 (m)
+    kickPitch: 0.06,         // 枪体俯仰后座 (rad，向上)
+    kickYaw: 0.02,           // 枪体偏航后座 (rad，随机左右)
+    kickRoll: 0.03,          // 枪体滚转后座 (rad，随机左右)
+    randomPitch: 0.008,      // 俯仰随机扰动范围 (rad/发，累积不回归)
+    randomYaw: 0.009,        // 偏航随机扰动范围 (rad/发)
+    randomRoll: 0.012,       // 滚转随机扰动范围 (rad/发)
+    kickTime: 60,            // 后座上升（到达峰值）用时 (ms)
+    returnTime: 140,         // 后座回归零位用时 (ms)
+    recenterDelay: 300,      // 停火后开始回正的延迟 (ms)
+    adsKickScale: 0.15,      // ADS 时枪模扰动保留比例（瞄具回中，仅留微小扰动）
     swayAmount: 0.0028,      // 甩枪惯性幅度
+    swayRotAmount: 0.005,    // 甩枪时枪模的偏转角幅度（带动机瞄在画面内偏转）
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
     bobAmp: 0.019,           // 步频晃动幅度
@@ -187,10 +241,90 @@ const DEFAULT_CONFIG = {
 };
 const CONFIG = structuredClone(DEFAULT_CONFIG);
 
+/* ---------------- 后坐力曲线常量 ---------------- */
+const RECOIL_CURVE_MAX = 1000;   // 横轴：开火时间上限 (ms)
+const CURVE_V_MAX = 3;           // 纵轴：倍率上限
+const CURVE_V_MIN = -3;          // 纵轴：倍率下限
+let curveCanvases = null;        // 曲线编辑器画布引用
+
+/* ---------------- 本地存储（仅本地开发启用） ---------------- */
+const STORAGE_KEY = 'repechage.config.v1';
+// 只有本地开发服务器才读写 localStorage；线上 Pages 忽略并清除，刷新始终回到 DEFAULT_CONFIG
+const PERSIST_CONFIG = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+
+function mergeSavedConfig(target, source) {
+  for (const key of Object.keys(target)) {
+    if (!(key in source)) continue;
+    const cur = target[key];
+    const saved = source[key];
+    if (key === 'vertCurve' || key === 'horizCurve') {
+      if (Array.isArray(saved)) {
+        const cleaned = saved
+          .filter((p) => p && Number.isFinite(p.t) && Number.isFinite(p.v))
+          .map((p) => ({
+            t: Math.min(RECOIL_CURVE_MAX, Math.max(0, p.t)),
+            v: Math.min(CURVE_V_MAX, Math.max(CURVE_V_MIN, p.v))
+          }))
+          .sort((a, b) => a.t - b.t);
+        if (cleaned.length) target[key] = cleaned;
+      }
+      continue;
+    }
+    if (cur && typeof cur === 'object' && !Array.isArray(cur)) {
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        mergeSavedConfig(cur, saved);
+      }
+    } else if (typeof saved === typeof cur) {
+      if (typeof saved === 'number') {
+        if (Number.isFinite(saved)) target[key] = saved;
+      } else if (key === 'adsMode') {
+        if (saved === 'hold' || saved === 'toggle') target[key] = saved;
+      } else {
+        target[key] = saved;
+      }
+    }
+  }
+}
+
+function loadSavedConfig(target) {
+  if (!PERSIST_CONFIG) {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      /* ignore */
+    }
+    return;
+  }
+  let raw;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch (e) {
+    return;
+  }
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    if (saved && typeof saved === 'object') mergeSavedConfig(target, saved);
+  } catch (e) {
+    /* 存储损坏时忽略，使用默认值 */
+  }
+}
+
+function saveConfig() {
+  if (!PERSIST_CONFIG) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(CONFIG));
+  } catch (e) {
+    /* 隐私模式 / 存储不可用时静默失败 */
+  }
+}
+
+loadSavedConfig(CONFIG);
+
 /* =====================================================================
    2. 渲染器 / 场景 / 相机层级
    ===================================================================== */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -198,16 +332,16 @@ renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0a0e13, 25, 90);
+scene.fog = new THREE.Fog(0xc3d3e4, 30, 95);
 
 (function makeSky() {
   const c = document.createElement('canvas');
   c.width = 8; c.height = 256;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#0e1521');
-  g.addColorStop(0.55, '#151d28');
-  g.addColorStop(1, '#080a0e');
+  g.addColorStop(0, '#eef5fd');
+  g.addColorStop(0.55, '#cfdeef');
+  g.addColorStop(1, '#a7bacf');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 8, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -306,10 +440,10 @@ function addWall(w, h, d, x, y, z, color) {
   collidables.push(mesh);
   return mesh;
 }
-addWall(30, 6, 0.5, 0, 3, -33.25, 0x171b21);
-addWall(0.5, 6, 48.8, -15.25, 3, -8.9, 0x181c22);
-addWall(0.5, 6, 48.8, 15.25, 3, -8.9, 0x181c22);
-addWall(30, 6, 0.5, 0, 3, 15.55, 0x14181d);
+addWall(30, 6, 0.5, 0, 3, -33.25, 0xe8e8e8);
+addWall(0.5, 6, 48.8, -15.25, 3, -8.9, 0xe3e3e3);
+addWall(0.5, 6, 48.8, 15.25, 3, -8.9, 0xe3e3e3);
+addWall(30, 6, 0.5, 0, 3, 15.55, 0xdedede);
 
 // 侧墙灯带（纯发光条，增加纵深）
 [-14.98, 14.98].forEach((x) => {
@@ -372,6 +506,7 @@ const targets = [];
 function createTarget(x, z) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
+  group.scale.setScalar(1.5);   // 所有靶标 150% 大小
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xb9c2cf, roughness: 0.72, metalness: 0.08
@@ -409,9 +544,9 @@ createTarget(0, -30);
 
 /* ---------------- 弹孔对象池 ---------------- */
 const HOLE_MAX = 60;
-const holeGeo = new THREE.CircleGeometry(0.02, 12);
+const holeGeo = new THREE.CircleGeometry(0.024, 12);
 const holeMat = new THREE.MeshBasicMaterial({
-  color: 0x05070a,
+  color: 0xff2a2a,
   polygonOffset: true,
   polygonOffsetFactor: -2,
   polygonOffsetUnits: -2,
@@ -440,14 +575,83 @@ function spawnHole(point, normal) {
 const gun = new THREE.Group();
 viewmodelRoot.add(gun);
 
+const sightY = 0.145;                                   // 全息镜窗口中心（枪模局部高度）
 const hipPos = new THREE.Vector3(0.22, -0.22, -0.45);
-const adsPos = new THREE.Vector3(0.0, -0.145, -0.32);   // adsPos.y 精确补偿瞄具高度
-const hipRot = new THREE.Euler(0.02, 0.035, -0.012);
+const adsPos = new THREE.Vector3(0.0, -sightY, -0.32);  // adsPos.y = -sightY，开镜时镜窗对到画面中心
+const hipRot = new THREE.Euler(0, 0, -0.012);            // 腰射也正对前方（仅保留轻微侧倾）
+
+// 枪模 kick 的旋转轴：护木位置（非扳机手）
+const GUN_PIVOT = new THREE.Vector3(0, 0.002, -0.29);
+const kickEuler = new THREE.Euler();
+const kickMatrix = new THREE.Matrix4();
+const kickPivotRotated = new THREE.Vector3();
 
 let muzzleLight;
 let flashMat;
 let muzzleTimer = 0;
-let reticleDot;   // 枪模红点网格，开镜时作为射线来源
+let holoGlass;      // 模板窗口：只写 stencil，用来裁切全息分化
+let holoRing;       // 近平面外圈（圆环 + 四向刻度）
+let holoDot;        // 远平面中心红点，开火时作为弹道跟随点
+
+// 全息外圈贴图：细圆环 + 四向短刻度
+function makeHoloRingTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#e01f1f';
+  ctx.lineWidth = 10;
+
+  const ringR = 92;
+  ctx.beginPath();
+  ctx.arc(128, 128, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const tickStart = 100;
+  const tickEnd = 126;
+  [
+    [128, 128 - tickStart, 128, 128 - tickEnd],
+    [128, 128 + tickStart, 128, 128 + tickEnd],
+    [128 - tickStart, 128, 128 - tickEnd, 128],
+    [128 + tickStart, 128, 128 + tickEnd, 128]
+  ].forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// 全息中心红点贴图
+function makeHoloDotTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#e01f1f';
+  ctx.beginPath();
+  ctx.arc(128, 128, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// 调节外圈成像距离时：Z 距离变化 + 等比缩放，保持视觉大小不变
+function applyHoloRingDist() {
+  if (!holoRing) return;
+  const dist = CONFIG.aim.holoRingDist;
+  holoRing.position.z = -dist;
+  const s = dist / 15;
+  holoRing.scale.set(s, s, 1);
+}
 
 (function buildGun() {
   const matBody = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.44, metalness: 0.55 });
@@ -484,20 +688,57 @@ let reticleDot;   // 枪模红点网格，开镜时作为射线来源
   add(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 12), matDark, 0, 0.012, 0.09, Math.PI / 2);
   add(new THREE.BoxGeometry(0.05, 0.062, 0.035), matPoly, 0, 0.004, 0.135);
 
-  // 红点瞄具：底座 + 立柱 + 镜框 + 发光红点
+  // 全息瞄具：底座 + 立柱 + 矩形镜框
   add(new THREE.BoxGeometry(0.044, 0.016, 0.10), matDark, 0, 0.062, 0.0);
-  add(new THREE.BoxGeometry(0.018, 0.055, 0.018), matDark, 0, 0.095, 0.0);
-  add(new THREE.TorusGeometry(0.026, 0.005, 10, 32), matBody, 0, 0.145, 0.0);
-  reticleDot = add(
-    new THREE.SphereGeometry(0.0016, 12, 12),
-    new THREE.MeshBasicMaterial({ color: 0xff2222 }),
-    0, 0.145, 0.012
-  );
-  const glowMat = new THREE.MeshBasicMaterial({
-    color: 0xff3333, transparent: true, opacity: 0.34,
-    blending: THREE.AdditiveBlending, depthWrite: false
+  add(new THREE.BoxGeometry(0.018, 0.072, 0.018), matDark, 0, 0.098, 0.0);
+
+  const frameW = 0.048;
+  const frameH = 0.036;
+  const frameBar = 0.004;
+  add(new THREE.BoxGeometry(frameW, frameBar, 0.006), matBody,
+    0, sightY + (frameH - frameBar) / 2, 0);
+  add(new THREE.BoxGeometry(frameW, frameBar, 0.006), matBody,
+    0, sightY - (frameH - frameBar) / 2, 0);
+  add(new THREE.BoxGeometry(frameBar, frameH, 0.006), matBody,
+    -(frameW - frameBar) / 2, sightY, 0);
+  add(new THREE.BoxGeometry(frameBar, frameH, 0.006), matBody,
+    (frameW - frameBar) / 2, sightY, 0);
+
+  // 模板窗口：仅写 stencil（ref = 1），不写颜色与深度
+  const glassMat = new THREE.MeshBasicMaterial({
+    colorWrite: false,
+    depthWrite: false,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: THREE.AlwaysStencilFunc,
+    stencilZPass: THREE.ReplaceStencilOp
   });
-  add(new THREE.CircleGeometry(0.0028, 20), glowMat, 0, 0.145, 0.0115);
+  holoGlass = add(new THREE.PlaneGeometry(0.046, 0.034), glassMat, 0, sightY, -0.004);
+  holoGlass.renderOrder = 1;
+
+  // 双层全息分化：外圈（近）与中心点（远），共用 holoGlass 的模板缓冲
+  const holoMat = (map) => new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: THREE.EqualStencilFunc
+  });
+
+  holoRing = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), holoMat(makeHoloRingTexture()));
+  holoRing.position.set(0, sightY, -CONFIG.aim.holoRingDist);
+  holoRing.renderOrder = 2;
+  gun.add(holoRing);
+  applyHoloRingDist();
+
+  holoDot = new THREE.Mesh(new THREE.PlaneGeometry(1.68, 1.68), holoMat(makeHoloDotTexture()));
+  holoDot.position.set(0, sightY, -60);
+  holoDot.renderOrder = 2;
+  gun.add(holoDot);
 
   // 枪口火光
   flashMat = new THREE.MeshBasicMaterial({
@@ -515,26 +756,68 @@ let reticleDot;   // 枪模红点网格，开镜时作为射线来源
 })();
 
 /* =====================================================================
-   5. 二阶阻尼弹簧
+   5. 计时弹簧（临界阻尼，解析解）
    ===================================================================== */
-class SpringDamper {
+// ω 由计时反解：临界阻尼下 t = T 时已到位约 99.3%（ω·T = 7），
+// 上升和回归分别使用各自的计时，保证在计时内播完且不振荡、不积分发散。
+const SPRING_SETTLE = 7.0;
+
+class TimedSpring {
   constructor() {
     this.value = 0;
     this.velocity = 0;
+    this.target = 0;
+    this.rest = 0;       // 回归目标（底值）
+    this.phase = 0;      // 0 = 静止, 1 = 上升, 2 = 回归
+    this.t = 0;
+    this.x0 = 0;
+    this.v0 = 0;
   }
-  impulse(force) {
-    this.velocity += force;
+  kick(target, rest = 0) {
+    this.x0 = this.value;
+    this.v0 = this.velocity;
+    this.target = target;
+    this.rest = rest;
+    this.phase = 1;
+    this.t = 0;
   }
-  update(dt, stiffness, damping) {
-    const accel = -stiffness * this.value - damping * this.velocity;
-    this.velocity += accel * dt;
-    this.value += this.velocity * dt;
+  update(dt) {
+    if (this.phase === 0) return this.value;
+
+    const duration = (this.phase === 1
+      ? CONFIG.viewmodel.kickTime
+      : CONFIG.viewmodel.returnTime) / 1000;
+    const omega = SPRING_SETTLE / Math.max(0.02, duration);
+    this.t += dt;
+
+    // 临界阻尼解析解：x(t) = target + (A + Bt)e^(-ωt)
+    const a = this.x0 - this.target;
+    const b = this.v0 + omega * a;
+    const e = Math.exp(-omega * this.t);
+    this.value = this.target + (a + b * this.t) * e;
+    this.velocity = (b - omega * (a + b * this.t)) * e;
+
+    if (this.t >= duration) {
+      if (this.phase === 1) {
+        this.phase = 2;
+        this.x0 = this.value;
+        this.v0 = this.velocity;
+        this.target = this.rest;
+        this.t = 0;
+      } else {
+        this.phase = 0;
+        this.value = this.rest;
+        this.velocity = 0;
+      }
+    }
     return this.value;
   }
 }
 
-const springZ = new SpringDamper();
-const springRotX = new SpringDamper();
+const springZ = new TimedSpring();
+const springRotX = new TimedSpring();
+const springRotY = new TimedSpring();
+const springRotZ = new TimedSpring();
 
 /* =====================================================================
    6. Web Audio 程序化音效
@@ -644,6 +927,11 @@ let adsT = 0;               // 0 = 腰射, 1 = 完全开镜
 let fovPunch = 0;
 let swayX = 0;
 let swayY = 0;
+let rotSwayX = 0;
+let rotSwayY = 0;
+let driftPitch = 0;   // 随机扰动累积（不回归，停火后回正）
+let driftYaw = 0;
+let driftRoll = 0;
 let bobPhase = 0;
 
 let pendingPitch = 0;
@@ -651,6 +939,7 @@ let pendingYaw = 0;
 let accumulatedPitch = 0;
 let shotCount = 0;
 let timeSinceLastShot = 999;
+let fireTime = 0;          // 连续开火累计时间 (ms)，驱动后坐力曲线
 let fireCooldown = 0;
 
 const targetFlash = [];
@@ -658,6 +947,7 @@ const targetFlash = [];
 /* ---------- HUD 引用 ---------- */
 const crosshairEl = document.getElementById('crosshair');
 const hitmarkerEl = document.getElementById('hitmarker');
+const impactEl = document.getElementById('impact');
 const stanceEl = document.getElementById('stance');
 const aimstateEl = document.getElementById('aimstate');
 const hintEl = document.getElementById('hint');
@@ -716,14 +1006,15 @@ document.addEventListener('mousedown', (e) => {
   if (!locked) return;
   if (e.button === 0) firing = true;
   if (e.button === 2) {
-    adsHeld = true;
+    if (CONFIG.aim.adsMode === 'toggle') adsHeld = !adsHeld;
+    else adsHeld = true;
     e.preventDefault();
   }
 });
 
 document.addEventListener('mouseup', (e) => {
   if (e.button === 0) firing = false;
-  if (e.button === 2) adsHeld = false;
+  if (e.button === 2 && CONFIG.aim.adsMode === 'hold') adsHeld = false;
 });
 
 window.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -784,23 +1075,39 @@ const fRecoil = gui.addFolder('Recoil (压枪博弈)');
 fRecoil.add(CONFIG.recoil, 'rpm', 200, 1200, 10).name('射速 (RPM)');
 fRecoil.add(CONFIG.recoil, 'firstShotMult', 1.0, 3.0, 0.05).name('首发射击倍率');
 fRecoil.add(CONFIG.recoil, 'verticalKick', 0.005, 0.06, 0.001).name('垂直后坐力');
+fRecoil.add(CONFIG.recoil, 'verticalRandom', 0.0, 0.02, 0.001).name('垂直随机量');
 fRecoil.add(CONFIG.recoil, 'horizontalRange', 0.0, 0.04, 0.001).name('水平随机抖动');
+fRecoil.add(CONFIG.recoil, 'horizontalFixed', -0.02, 0.02, 0.001).name('固定水平后坐');
 fRecoil.add(CONFIG.recoil, 'kickSnappiness', 5.0, 60.0, 1.0).name('注入脆度');
-fRecoil.add(CONFIG.recoil, 'recoveryDelay', 0.0, 0.4, 0.01).name('回正延迟 (s)');
+fRecoil.add(CONFIG.recoil, 'recoveryDelay', 0, 400, 10).name('回正延迟 (ms)');
 fRecoil.add(CONFIG.recoil, 'recoverySpeed', 1.0, 25.0, 0.5).name('回正速度');
 fRecoil.add(CONFIG.recoil, 'crouchMult', 0.3, 1.0, 0.02).name('下蹲减后坐倍率');
 fRecoil.add(CONFIG.recoil, 'adsMult', 0.3, 1.0, 0.02).name('开镜减后坐倍率');
 fRecoil.add(CONFIG.recoil, 'smoothingEnabled').name('启用跟枪减抖');
 fRecoil.add(CONFIG.recoil, 'smoothingThreshold', 0.0, 15.0, 0.5).name('跟枪减抖阈值');
 fRecoil.add(CONFIG.recoil, 'smoothingMult', 0.2, 1.0, 0.05).name('跟枪减抖倍率');
+fRecoil.add(CONFIG.recoil, 'curveStep', 0, 400, 10).name('开火时间增量 (ms)');
+fRecoil.add(CONFIG.recoil, 'curveDecay', 0, 5000, 50).name('开火时间衰减 (ms/s)');
 fRecoil.open();
 
+const fCurve = gui.addFolder('Curve (后坐力曲线)');
+fCurve.open();
+setupCurveEditor(fCurve);
+
 const fViewmodel = gui.addFolder('Viewmodel (枪模弹簧与反馈)');
-fViewmodel.add(CONFIG.viewmodel, 'kickZ', 0.0, 0.15, 0.005).name('枪身后坐位移');
-fViewmodel.add(CONFIG.viewmodel, 'kickRotX', 0.0, 0.3, 0.005).name('枪口上扬角度');
-fViewmodel.add(CONFIG.viewmodel, 'springStiffness', 50, 600, 10).name('弹簧刚度');
-fViewmodel.add(CONFIG.viewmodel, 'springDamping', 5, 40, 1).name('弹簧阻尼');
+fViewmodel.add(CONFIG.viewmodel, 'kickZ', 0.0, 0.15, 0.005).name('枪身后座位移');
+fViewmodel.add(CONFIG.viewmodel, 'kickPitch', 0.0, 0.3, 0.005).name('枪体俯仰后座');
+fViewmodel.add(CONFIG.viewmodel, 'kickYaw', 0.0, 0.15, 0.005).name('枪体偏航后座');
+fViewmodel.add(CONFIG.viewmodel, 'kickRoll', 0.0, 0.15, 0.005).name('枪体滚转后座');
+fViewmodel.add(CONFIG.viewmodel, 'randomPitch', 0.0, 0.03, 0.001).name('俯仰随机范围');
+fViewmodel.add(CONFIG.viewmodel, 'randomYaw', 0.0, 0.03, 0.001).name('偏航随机范围');
+fViewmodel.add(CONFIG.viewmodel, 'randomRoll', 0.0, 0.04, 0.001).name('滚转随机范围');
+fViewmodel.add(CONFIG.viewmodel, 'kickTime', 20, 300, 10).name('后座上升时间 (ms)');
+fViewmodel.add(CONFIG.viewmodel, 'returnTime', 20, 400, 10).name('后座回归时间 (ms)');
+fViewmodel.add(CONFIG.viewmodel, 'recenterDelay', 0, 2000, 50).name('回正延迟 (ms)');
+fViewmodel.add(CONFIG.viewmodel, 'adsKickScale', 0.0, 1.0, 0.01).name('开镜扰动保留');
 fViewmodel.add(CONFIG.viewmodel, 'swayAmount', 0.0, 0.005, 0.0002).name('甩枪惯性');
+fViewmodel.add(CONFIG.viewmodel, 'swayRotAmount', 0.0, 0.008, 0.0002).name('甩枪偏转幅度');
 fViewmodel.add(CONFIG.viewmodel, 'bobAmp', 0.0, 0.03, 0.001).name('步频晃动幅度');
 fViewmodel.add(CONFIG.viewmodel, 'fovPunch', 0.0, 3.0, 0.1).name('开火FOV扩张');
 fViewmodel.open();
@@ -819,6 +1126,11 @@ fAim.add(CONFIG.aim, 'hipSensitivity', 0.0005, 0.006, 0.0001).name('鼠标灵敏
 fAim.add(CONFIG.aim, 'hipFov', 60, 110, 1).name('腰射 FOV');
 fAim.add(CONFIG.aim, 'adsFov', 30, 75, 1).name('开镜 FOV');
 fAim.add(CONFIG.aim, 'adsLerpSpeed', 5.0, 30.0, 1.0).name('开镜速度');
+fAim.add(CONFIG.aim, 'adsMode', ['hold', 'toggle']).name('开镜模式 (hold / toggle)');
+fAim.add(CONFIG.aim, 'holoBulletFollow', 0.0, 1.0, 0.05).name('全息弹道跟随权重');
+fAim.add(CONFIG.aim, 'hipBulletFollow', 0.0, 1.0, 0.05).name('腰射跟随权重');
+fAim.add(CONFIG.aim, 'holoRingDist', 5, 60, 1).name('外圈成像距离')
+  .onChange(applyHoloRingDist);
 fAim.close();
 
 function deepAssign(target, source) {
@@ -837,6 +1149,8 @@ const actions = {
   reset() {
     deepAssign(CONFIG, structuredClone(DEFAULT_CONFIG));
     gui.controllersRecursive().forEach((c) => c.updateDisplay());
+    applyHoloRingDist();
+    saveConfig();
     showToast('已重置全部参数');
   },
   async copy() {
@@ -861,13 +1175,198 @@ const actions = {
 gui.add(actions, 'reset').name('重置全部参数 (Reset Defaults)');
 gui.add(actions, 'copy').name('复制当前参数 (Copy Config JSON)');
 
+// 任意调参控件变化时实时写回本地存储，下次启动自动恢复
+gui.controllersRecursive().forEach((c) => {
+  if (typeof c.property === 'string') c.onChange(saveConfig);
+});
+
+/* ---------------- 后坐力曲线编辑器（关键帧） ---------------- */
+function setupCurveEditor(folder) {
+  const wrap = document.createElement('div');
+  wrap.className = 'curve-editor';
+
+  const canvases = {};
+  [
+    ['vertCurve', '垂直后坐倍率', '#ffb35c'],
+    ['horizCurve', '水平后坐倍率', '#6fd3ff']
+  ].forEach(([key, label, color]) => {
+    const block = document.createElement('div');
+    block.className = 'curve-block';
+
+    const title = document.createElement('div');
+    title.className = 'curve-title';
+    title.textContent = label;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'curve-canvas';
+    canvas.width = 288;
+    canvas.height = 118;
+
+    const hint = document.createElement('div');
+    hint.className = 'curve-hint';
+    hint.textContent = '左键添加/拖动关键帧 · 右键删除';
+
+    block.append(title, canvas, hint);
+    wrap.appendChild(block);
+    canvases[key] = canvas;
+    bindCurveCanvas(canvas, key, color);
+  });
+
+  (folder.$children || folder.domElement).appendChild(wrap);
+  curveCanvases = canvases;
+  redrawCurves();
+}
+
+function bindCurveCanvas(canvas, key, color) {
+  let dragging = null;
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const local = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * (W / Math.max(1, r.width)),
+      y: (e.clientY - r.top) * (H / Math.max(1, r.height))
+    };
+  };
+  const clampT = (x) => Math.min(RECOIL_CURVE_MAX, Math.max(0, x / W * RECOIL_CURVE_MAX));
+  const vRange = CURVE_V_MAX - CURVE_V_MIN;
+  const clampV = (y) => Math.min(CURVE_V_MAX, Math.max(CURVE_V_MIN, CURVE_V_MAX - (y / H) * vRange));
+  const px = (t) => t / RECOIL_CURVE_MAX * W;
+  const py = (v) => (CURVE_V_MAX - v) / vRange * H;
+
+  const pointAt = (x, y) => {
+    let found = null;
+    let best = 10;
+    for (const p of CONFIG.recoil[key]) {
+      const dist = Math.hypot(px(p.t) - x, py(p.v) - y);
+      if (dist <= best) { best = dist; found = p; }
+    }
+    return found;
+  };
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const { x, y } = local(e);
+    const pts = CONFIG.recoil[key];
+    let p = pointAt(x, y);
+    if (!p) {
+      p = { t: clampT(x), v: clampV(y) };
+      pts.push(p);
+      pts.sort((a, b) => a.t - b.t);
+    }
+    dragging = p;
+    redrawCurves();
+    saveConfig();
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const { x, y } = local(e);
+    dragging.t = clampT(x);
+    dragging.v = clampV(y);
+    CONFIG.recoil[key].sort((a, b) => a.t - b.t);
+    redrawCurves();
+    saveConfig();
+  });
+
+  const stopDrag = () => { dragging = null; };
+  canvas.addEventListener('mouseup', stopDrag);
+  canvas.addEventListener('mouseleave', stopDrag);
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const { x, y } = local(e);
+    const pts = CONFIG.recoil[key];
+    if (pts.length <= 1) return;
+    const p = pointAt(x, y);
+    if (!p) return;
+    const idx = pts.indexOf(p);
+    if (idx >= 0) pts.splice(idx, 1);
+    if (!pts.length) pts.push({ t: 0, v: 1 });
+    redrawCurves();
+    saveConfig();
+  });
+}
+
+function redrawCurves() {
+  if (!curveCanvases) return;
+  drawCurveCanvas(curveCanvases.vertCurve, 'vertCurve', '#ffb35c');
+  drawCurveCanvas(curveCanvases.horizCurve, 'horizCurve', '#6fd3ff');
+}
+
+function drawCurveCanvas(canvas, key, color) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const vRange = CURVE_V_MAX - CURVE_V_MIN;
+  const yOf = (v) => (CURVE_V_MAX - v) / vRange * H;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(6, 12, 20, 0.55)';
+  ctx.fillRect(0, 0, W, H);
+
+  // 网格：横轴 250ms，纵轴 1.0
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(140, 180, 220, 0.12)';
+  for (let t = 0; t <= RECOIL_CURVE_MAX; t += 250) {
+    const x = t / RECOIL_CURVE_MAX * W;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let v = CURVE_V_MIN; v <= CURVE_V_MAX; v += 1) {
+    const y = yOf(v);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // 0 基准
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke();
+
+  // +1 / -1 两条标定线
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.beginPath(); ctx.moveTo(0, yOf(1)); ctx.lineTo(W, yOf(1)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, yOf(-1)); ctx.lineTo(W, yOf(-1)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(230, 240, 250, 0.55)';
+  ctx.font = '9px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('+1', W - 4, yOf(1) - 3);
+  ctx.fillText('-1', W - 4, yOf(-1) + 10);
+
+  const pts = CONFIG.recoil[key];
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x++) {
+    const t = x / W * RECOIL_CURVE_MAX;
+    const v = sampleRecoilCurve(pts, t);
+    const y = yOf(v);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  for (const p of pts) {
+    const x = p.t / RECOIL_CURVE_MAX * W;
+    const y = yOf(p.v);
+    ctx.beginPath();
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b1118';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+}
+
 /* =====================================================================
    10. Hitscan / 命中反馈
    ===================================================================== */
 const raycaster = new THREE.Raycaster();
 raycaster.far = 120;
 const centerNDC = new THREE.Vector2(0, 0);   // 腰射弹道 = 屏幕中心
-const rayTarget = new THREE.Vector2(0, 0);   // 实际射线 NDC（开镜跟随红点）
+const rayTarget = new THREE.Vector2(0, 0);   // 实际射线 NDC（开镜跟随机瞄）
 const reticleNDC = new THREE.Vector3();
 
 function flashTarget(mesh) {
@@ -877,22 +1376,28 @@ function flashTarget(mesh) {
   targetFlash.push({ mat: mat, until: performance.now() + 80 });
 }
 
-function hitscan() {
-  camera.updateMatrixWorld(true);
-
-  // 开镜时射线跟随枪模红点：Bob / Sway / 弹簧跳动都会反映到弹着点，
-  // 按 adsT 在屏幕中心与红点 NDC 之间插值，避免开镜过渡期跳动。
+function computeAimNDC() {
+  // 弹道按权重跟随枪体上的全息瞄点：腰射用 hipBulletFollow，开镜用 holoBulletFollow，
+  // 随 adsT 在两者之间过渡。
   rayTarget.copy(centerNDC);
-  if (reticleDot && adsT > 0.01) {
-    reticleDot.updateWorldMatrix(true, false);
-    reticleDot.getWorldPosition(reticleNDC).project(camera);
+  const followWeight = THREE.MathUtils.lerp(
+    CONFIG.aim.hipBulletFollow,
+    CONFIG.aim.holoBulletFollow,
+    adsT
+  );
+  if (holoDot && followWeight > 0.01) {
+    holoDot.getWorldPosition(reticleNDC).project(camera);
     rayTarget.set(
-      THREE.MathUtils.lerp(0, reticleNDC.x, adsT),
-      THREE.MathUtils.lerp(0, reticleNDC.y, adsT)
+      THREE.MathUtils.lerp(0, reticleNDC.x, followWeight),
+      THREE.MathUtils.lerp(0, reticleNDC.y, followWeight)
     );
   }
+  return rayTarget;
+}
 
-  raycaster.setFromCamera(rayTarget, camera);
+function hitscan() {
+  camera.updateMatrixWorld(true);
+  raycaster.setFromCamera(computeAimNDC(), camera);
   const hits = raycaster.intersectObjects(collidables, false);
   if (!hits.length) return;
 
@@ -912,9 +1417,77 @@ function hitscan() {
   }
 }
 
+// 实际预测命中点：与开火完全相同的射线（含瞄具跟随权重），每帧投影到 HUD
+function updateImpactMarker() {
+  camera.updateMatrixWorld(true);
+  raycaster.setFromCamera(computeAimNDC(), camera);
+  const hits = raycaster.intersectObjects(collidables, false);
+  if (!hits.length) {
+    impactEl.style.opacity = '0';
+    return;
+  }
+  const p = hits[0].point.clone().project(camera);
+  const x = (p.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+  impactEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  impactEl.style.opacity = '1';
+}
+
 /* =====================================================================
    11. 开火
    ===================================================================== */
+// 后坐力曲线：横轴为连续开火时间 (ms)，纵轴为倍率（标准值 1）。
+// 关键帧之间使用单调三次 Hermite 插值，曲线平滑且不过冲。
+function curveTangents(points) {
+  const n = points.length;
+  const m = new Array(n).fill(0);
+  if (n < 2) return m;
+  const d = new Array(n - 1).fill(0);
+  for (let i = 0; i < n - 1; i++) {
+    const dt = Math.max(1e-6, points[i + 1].t - points[i].t);
+    d[i] = (points[i + 1].v - points[i].v) / dt;
+  }
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i];
+    const b = m[i + 1] / d[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const tau = 3 / Math.sqrt(s);
+      m[i] = tau * a * d[i];
+      m[i + 1] = tau * b * d[i];
+    }
+  }
+  return m;
+}
+
+function sampleRecoilCurve(points, t) {
+  if (!points || !points.length) return 1;
+  if (points.length === 1) return points[0].v;
+  if (t <= points[0].t) return points[0].v;
+  const last = points[points.length - 1];
+  if (t >= last.t) return last.v;
+
+  let i = 0;
+  while (i < points.length - 2 && t > points[i + 1].t) i++;
+  const p0 = points[i];
+  const p1 = points[i + 1];
+  const dt = Math.max(1e-6, p1.t - p0.t);
+  const s = (t - p0.t) / dt;
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const m = curveTangents(points);
+  return (2 * s3 - 3 * s2 + 1) * p0.v +
+    (s3 - 2 * s2 + s) * dt * m[i] +
+    (-2 * s3 + 3 * s2) * p1.v +
+    (s3 - s2) * dt * m[i + 1];
+}
+
 function fireShot() {
   shotCount++;
 
@@ -922,19 +1495,37 @@ function fireShot() {
     (isCrouchHeld() ? CONFIG.recoil.crouchMult : 1.0) *
     (adsHeld ? CONFIG.recoil.adsMult : 1.0);
 
-  const hSmoothMult = (CONFIG.recoil.smoothingEnabled &&
-    Math.abs(frameDX) > CONFIG.recoil.smoothingThreshold)
-    ? CONFIG.recoil.smoothingMult
-    : 1.0;
+  // 跟枪减抖：移动视角时同时压低垂直后坐力与水平散布；关闭时保持原始后坐力
+  const smoothingActive = CONFIG.recoil.smoothingEnabled &&
+    Math.abs(frameDX) > CONFIG.recoil.smoothingThreshold;
+  const smoothMult = smoothingActive ? CONFIG.recoil.smoothingMult : 1.0;
 
-  pendingPitch += CONFIG.recoil.verticalKick * mult;
-  pendingYaw += (Math.random() * 2 - 1) * CONFIG.recoil.horizontalRange * mult * hSmoothMult;
+  // 连续开火时间曲线：倍率标准值 1
+  const curveVert = sampleRecoilCurve(CONFIG.recoil.vertCurve, fireTime);
+  const curveHoriz = sampleRecoilCurve(CONFIG.recoil.horizCurve, fireTime);
+
+  const shotPitch = (CONFIG.recoil.verticalKick +
+    (Math.random() * 2 - 1) * CONFIG.recoil.verticalRandom) * mult * smoothMult * curveVert;
+  const shotYaw = (CONFIG.recoil.horizontalFixed +
+    (Math.random() * 2 - 1) * CONFIG.recoil.horizontalRange) * mult * smoothMult * curveHoriz;
+
+  pendingPitch += shotPitch;
+  pendingYaw += shotYaw;
+
+  fireTime = Math.min(RECOIL_CURVE_MAX, fireTime + CONFIG.recoil.curveStep);
 
   timeSinceLastShot = 0;
 
-  // 枪模弹簧冲击
-  springZ.impulse(CONFIG.viewmodel.kickZ * 25);
-  springRotX.impulse(CONFIG.viewmodel.kickRotX * 25);
+  // 随机扰动：每发累加，不随弹簧回归；停火后由 recenterDelay 触发回正
+  driftPitch += (Math.random() * 2 - 1) * CONFIG.viewmodel.randomPitch;
+  driftYaw += (Math.random() * 2 - 1) * CONFIG.viewmodel.randomYaw;
+  driftRoll += (Math.random() * 2 - 1) * CONFIG.viewmodel.randomRoll;
+
+  // 枪体后座：俯仰 / 偏航 / 滚转 / 位移，上升后回归 0
+  springZ.kick(CONFIG.viewmodel.kickZ);
+  springRotX.kick(CONFIG.viewmodel.kickPitch);
+  springRotY.kick((Math.random() < 0.5 ? -1 : 1) * CONFIG.viewmodel.kickYaw);
+  springRotZ.kick((Math.random() < 0.5 ? -1 : 1) * CONFIG.viewmodel.kickRoll);
   fovPunch = CONFIG.viewmodel.fovPunch;
 
   // 枪口火光
@@ -976,6 +1567,21 @@ function update(dt) {
     fireShot();
     fireCooldown = 60 / CONFIG.recoil.rpm;
   }
+  if (!firing && fireTime > 0) {
+    fireTime = Math.max(0, fireTime - CONFIG.recoil.curveDecay * dt);
+  }
+
+  // 停火后经过 recenterDelay 开始回正随机扰动
+  if (!firing && timeSinceLastShot * 1000 > CONFIG.viewmodel.recenterDelay) {
+    const recenterRate = 7 / Math.max(0.02, CONFIG.viewmodel.returnTime / 1000);
+    const recenterAlpha = 1 - Math.exp(-recenterRate * dt);
+    driftPitch -= driftPitch * recenterAlpha;
+    driftYaw -= driftYaw * recenterAlpha;
+    driftRoll -= driftRoll * recenterAlpha;
+    if (Math.abs(driftPitch) < 1e-5) driftPitch = 0;
+    if (Math.abs(driftYaw) < 1e-5) driftYaw = 0;
+    if (Math.abs(driftRoll) < 1e-5) driftRoll = 0;
+  }
 
   /* ---- 12.3 后坐力注入 ---- */
   const injectAlpha = 1 - Math.exp(-CONFIG.recoil.kickSnappiness * dt);
@@ -990,7 +1596,7 @@ function update(dt) {
   }
 
   /* ---- 12.4 自动回正 ---- */
-  if (!firing && timeSinceLastShot > CONFIG.recoil.recoveryDelay) {
+  if (!firing && timeSinceLastShot * 1000 > CONFIG.recoil.recoveryDelay) {
     shotCount = 0;
     if (accumulatedPitch > 1e-5) {
       const recoverStep = accumulatedPitch * (1 - Math.exp(-CONFIG.recoil.recoverySpeed * dt));
@@ -1039,12 +1645,6 @@ function update(dt) {
   yawObject.position.x += velocity.x * dt;
   yawObject.position.z += velocity.y * dt;
 
-  // 靶场活动范围
-  if (yawObject.position.x < -14) { yawObject.position.x = -14; velocity.x = 0; }
-  if (yawObject.position.x > 14) { yawObject.position.x = 14; velocity.x = 0; }
-  if (yawObject.position.z < -5) { yawObject.position.z = -5; velocity.y = 0; }
-  if (yawObject.position.z > 14) { yawObject.position.z = 14; velocity.y = 0; }
-
   /* ---- 12.6 下蹲高度 ---- */
   const targetHeight = crouching ? CONFIG.move.crouchHeight : CONFIG.move.standHeight;
   const crouchAlpha = 1 - Math.exp(-CONFIG.move.crouchLerpSpeed * dt);
@@ -1070,8 +1670,10 @@ function update(dt) {
   }
 
   /* ---- 12.9 枪模弹簧 / 甩枪 / 步频 ---- */
-  springZ.update(dt, CONFIG.viewmodel.springStiffness, CONFIG.viewmodel.springDamping);
-  springRotX.update(dt, CONFIG.viewmodel.springStiffness, CONFIG.viewmodel.springDamping);
+  springZ.update(dt);
+  springRotX.update(dt);
+  springRotY.update(dt);
+  springRotZ.update(dt);
 
   const swayScale = 1 - 0.75 * adsT; // ADS 时衰减至 0.25x
   const swayTargetX = THREE.MathUtils.clamp(
@@ -1086,6 +1688,19 @@ function update(dt) {
   swayX += (swayTargetX - swayX) * swayAlpha;
   swayY += (swayTargetY - swayY) * swayAlpha;
 
+  // 甩枪旋转扰动：枪模与机瞄一起偏转，枪体偏移时瞄准线在画面内滑动
+  const rotSwayScale = 1 - 0.65 * adsT; // ADS 时衰减至 0.35x
+  const rotSwayMax = CONFIG.viewmodel.swayRotAmount * 8;
+  const rotSwayTargetX = THREE.MathUtils.clamp(
+    -frameDY * CONFIG.viewmodel.swayRotAmount, -rotSwayMax, rotSwayMax
+  ) * rotSwayScale;
+  const rotSwayTargetY = THREE.MathUtils.clamp(
+    -frameDX * CONFIG.viewmodel.swayRotAmount, -rotSwayMax, rotSwayMax
+  ) * rotSwayScale;
+  rotSwayX += (rotSwayTargetX - rotSwayX) * swayAlpha;
+  rotSwayY += (rotSwayTargetY - rotSwayY) * swayAlpha;
+  viewmodelRoot.rotation.set(rotSwayX, rotSwayY, 0);
+
   const hSpeed = velocity.length();
   const moveRatio = Math.min(hSpeed / Math.max(0.001, CONFIG.move.walkSpeed), 1.3);
   if (moveRatio > 0.04) {
@@ -1099,15 +1714,29 @@ function update(dt) {
   const baseY = THREE.MathUtils.lerp(hipPos.y, adsPos.y, adsT);
   const baseZ = THREE.MathUtils.lerp(hipPos.z, adsPos.z, adsT);
 
+  // 开镜时反解并补偿枪模扰动：net kick = spring * kickScale（仅留微小扰动），
+  // 并以护木为旋转轴，把护木点保持在原位（枪托 / 握把随之后摆）。
+  const kickScale = THREE.MathUtils.lerp(1, CONFIG.viewmodel.adsKickScale, adsT);
+  const kickX = (springRotX.value + driftPitch) * kickScale;
+  const kickY = (springRotY.value + driftYaw) * kickScale;
+  const kickZ = (springRotZ.value + driftRoll) * kickScale;
+
+  kickEuler.set(kickX, kickY, kickZ);
+  kickMatrix.makeRotationFromEuler(kickEuler);
+  kickPivotRotated.copy(GUN_PIVOT).applyMatrix4(kickMatrix);
+  const pivotDX = GUN_PIVOT.x - kickPivotRotated.x;
+  const pivotDY = GUN_PIVOT.y - kickPivotRotated.y;
+  const pivotDZ = GUN_PIVOT.z - kickPivotRotated.z;
+
   gun.position.set(
-    baseX + swayX + bobX,
-    baseY + swayY + bobY,
-    baseZ + springZ.value
+    baseX + swayX + bobX + pivotDX,
+    baseY + swayY + bobY + pivotDY,
+    baseZ + springZ.value + pivotDZ
   );
   gun.rotation.set(
-    THREE.MathUtils.lerp(hipRot.x, 0, adsT) + springRotX.value,
-    THREE.MathUtils.lerp(hipRot.y, 0, adsT),
-    THREE.MathUtils.lerp(hipRot.z, 0, adsT)
+    THREE.MathUtils.lerp(hipRot.x, 0, adsT) + kickX,
+    THREE.MathUtils.lerp(hipRot.y, 0, adsT) + kickY,
+    THREE.MathUtils.lerp(hipRot.z, 0, adsT) + kickZ
   );
 
   /* ---- 12.10 枪口火光衰减 ---- */
@@ -1145,6 +1774,9 @@ function update(dt) {
   /* ---- 12.13 清空本帧鼠标增量 ---- */
   frameDX = 0;
   frameDY = 0;
+
+  /* ---- 12.14 实际预测命中点 ---- */
+  updateImpactMarker();
 }
 
 let lastTime = performance.now();
