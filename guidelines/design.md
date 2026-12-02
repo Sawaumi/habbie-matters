@@ -136,7 +136,7 @@
     "swayMax": 0.04,
     "bobFreq": 10,
     "bobAmp": 0.011,
-    "fovPunch": 2.9
+    "fovPunch": 0.6
   }
 }
 ```
