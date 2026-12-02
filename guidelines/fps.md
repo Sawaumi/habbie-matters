@@ -59,6 +59,7 @@ const DEFAULT_CONFIG = {
     recoverySpeed: 10.0,     // 自动回正速度
     crouchMult: 0.72,        // 下蹲后坐力倍率
     adsMult: 0.85,           // 开镜后坐力倍率
+    smoothingEnabled: true,  // 跟枪减抖总开关（false = 关闭机制）
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
     smoothingMult: 0.55      // 触发跟枪减抖时的水平后坐力倍率
   },
@@ -116,7 +117,7 @@ const CONFIG = structuredClone(DEFAULT_CONFIG);
    - `timeSinceLastShot = 0`
    - `shotCount++`
    - `mult = (shotCount === 1 ? CONFIG.recoil.firstShotMult : 1.0) * (isCrouching ? CONFIG.recoil.crouchMult : 1.0) * (isAds ? CONFIG.recoil.adsMult : 1.0)`
-   - **跟枪减抖（Recoil Smoothing）**：若当前帧 `Math.abs(frameMouseDX) > CONFIG.recoil.smoothingThreshold`，水平后坐力额外乘以 `CONFIG.recoil.smoothingMult`。
+   - **跟枪减抖（Recoil Smoothing）**：仅当 `CONFIG.recoil.smoothingEnabled` 为 `true` 时生效；若当前帧 `Math.abs(frameMouseDX) > CONFIG.recoil.smoothingThreshold`，水平后坐力额外乘以 `CONFIG.recoil.smoothingMult`。开关为 `false` 时恢复原始水平抖动，便于 A/B 对比。
    - 累加待注入脉冲：
      - `pendingPitch += CONFIG.recoil.verticalKick * mult`
      - `pendingYaw += (Math.random() * 2 - 1) * CONFIG.recoil.horizontalRange * mult * hSmoothMult`
@@ -175,8 +176,23 @@ const CONFIG = structuredClone(DEFAULT_CONFIG);
   - 地面：30m × 30m 网格地板（Canvas 动态生成带格线纹理）。
   - 靶墙与距离标线：在 `z = -10, -20, -30` 处设置 5 个静态靶标（每个靶标由 `Body` 躯干方块 + `Head` 头部方块组成，使用 `userData = { isTarget: true, isHead: boolean }` 区分）。
   - 灯光：半球光 + 方向光 + 枪口 `PointLight`（开火时点亮 1 帧后熄灭）。
-- **Hitscan 射线检测**：
-  - 开火时从屏幕中心 `(0, 0)` 发射 `THREE.Raycaster`。
+- **Hitscan 射线检测（开镜尊重瞄点）**：
+  - 保留枪模顶部红点网格的引用 `reticleDot`，以及当前开镜平滑过渡进度 `adsT`（范围 `0.0` 到 `1.0`）。
+  - 开火瞬间，先执行 `camera.updateMatrixWorld(true)`，防止矩阵滞后导致 1 帧偏差。
+  - 计算射线目标 NDC 坐标：
+    ```javascript
+    const rayTarget = new THREE.Vector2(0, 0);
+    if (adsT > 0.01) {
+      const reticleWorldPos = new THREE.Vector3();
+      reticleDot.updateWorldMatrix(true, false);
+      reticleDot.getWorldPosition(reticleWorldPos);
+      reticleWorldPos.project(camera); // 投影为 NDC 坐标 [-1, 1]
+      rayTarget.x = THREE.MathUtils.lerp(0, reticleWorldPos.x, adsT);
+      rayTarget.y = THREE.MathUtils.lerp(0, reticleWorldPos.y, adsT);
+    }
+    raycaster.setFromCamera(rayTarget, camera);
+    ```
+  - **效果要求**：开镜状态下移动（触发 Bob 晃动）、转视角（触发 Sway 惯性）或连射（触发枪模弹簧跳动）时，子弹弹孔必须精准落在红点当前指向的位置，而非强行锁死在屏幕几何中心。
   - **命中靶标**：靶标受击瞬间闪白（`emissive` 设为白色，80ms 后恢复）；触发 UI Hitmarker（躯干白色，爆头红色且略大，持续 120ms）。
   - **弹孔标记**：在射线交点沿法线微偏移 `0.005m` 生成黑色小圆点（对象池循环复用最多 60 个弹孔 Mesh）。
 - **HUD（纯 HTML/CSS 覆盖层）**：
@@ -212,8 +228,11 @@ const CONFIG = structuredClone(DEFAULT_CONFIG);
 | `recoverySpeed` | 回正速度 | 1.0 | 25.0 | 0.5 |
 | `crouchMult` | 下蹲减后坐倍率 | 0.3 | 1.0 | 0.02 |
 | `adsMult` | 开镜减后坐倍率 | 0.3 | 1.0 | 0.02 |
+| `smoothingEnabled` | 启用跟枪减抖 | — | — | 复选框 |
 | `smoothingThreshold` | 跟枪减抖阈值 | 0.0 | 15.0 | 0.5 |
 | `smoothingMult` | 跟枪减抖倍率 | 0.2 | 1.0 | 0.05 |
+
+> `smoothingEnabled` 是布尔复选框（`fRecoil.add(CONFIG.recoil, 'smoothingEnabled')`），不占用滑块数量；四个文件夹仍为 28 个滑块。
 
 ### 文件夹 2：`Viewmodel (枪模弹簧与反馈)`（默认展开 `open()`）
 | 参数名 | 显示名称 | min | max | step |

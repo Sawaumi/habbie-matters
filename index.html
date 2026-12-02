@@ -154,21 +154,22 @@ const DEFAULT_CONFIG = {
     strafeTiltSpeed: 10.0
   },
   aim: {
-    hipSensitivity: 0.0017,  // 基础鼠标灵敏度 (rad/px)
-    hipFov: 75,
-    adsFov: 36,
+    hipSensitivity: 0.0012,  // 基础鼠标灵敏度 (rad/px)
+    hipFov: 68,
+    adsFov: 44,
     adsLerpSpeed: 12.0       // 开镜速度
   },
   recoil: {
-    rpm: 790,                // 射速 (发/分钟)
+    rpm: 650,                // 射速 (发/分钟)
     firstShotMult: 1.35,     // 首发射击后坐力倍率
-    verticalKick: 0.011,     // 单发垂直上跳 (rad)
+    verticalKick: 0.017,     // 单发垂直上跳 (rad)
     horizontalRange: 0.004,  // 单发水平随机偏移幅度 (rad)
-    kickSnappiness: 28.0,    // 后坐力注入速度（越大越脆）
-    recoveryDelay: 0.06,     // 停火后开始回正的延迟 (s)
-    recoverySpeed: 13.5,     // 自动回正速度
+    kickSnappiness: 19.0,    // 后坐力注入速度（越大越脆）
+    recoveryDelay: 0.1,      // 停火后开始回正的延迟 (s)
+    recoverySpeed: 11.5,     // 自动回正速度
     crouchMult: 0.72,        // 下蹲后坐力倍率
     adsMult: 0.85,           // 开镜后坐力倍率
+    smoothingEnabled: false, // 跟枪减抖总开关（false = 关闭机制）
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
     smoothingMult: 0.55      // 触发跟枪减抖时的水平后坐力倍率
   },
@@ -446,6 +447,7 @@ const hipRot = new THREE.Euler(0.02, 0.035, -0.012);
 let muzzleLight;
 let flashMat;
 let muzzleTimer = 0;
+let reticleDot;   // 枪模红点网格，开镜时作为射线来源
 
 (function buildGun() {
   const matBody = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.44, metalness: 0.55 });
@@ -486,7 +488,7 @@ let muzzleTimer = 0;
   add(new THREE.BoxGeometry(0.044, 0.016, 0.10), matDark, 0, 0.062, 0.0);
   add(new THREE.BoxGeometry(0.018, 0.055, 0.018), matDark, 0, 0.095, 0.0);
   add(new THREE.TorusGeometry(0.026, 0.005, 10, 32), matBody, 0, 0.145, 0.0);
-  add(
+  reticleDot = add(
     new THREE.SphereGeometry(0.0016, 12, 12),
     new THREE.MeshBasicMaterial({ color: 0xff2222 }),
     0, 0.145, 0.012
@@ -788,6 +790,7 @@ fRecoil.add(CONFIG.recoil, 'recoveryDelay', 0.0, 0.4, 0.01).name('回正延迟 (
 fRecoil.add(CONFIG.recoil, 'recoverySpeed', 1.0, 25.0, 0.5).name('回正速度');
 fRecoil.add(CONFIG.recoil, 'crouchMult', 0.3, 1.0, 0.02).name('下蹲减后坐倍率');
 fRecoil.add(CONFIG.recoil, 'adsMult', 0.3, 1.0, 0.02).name('开镜减后坐倍率');
+fRecoil.add(CONFIG.recoil, 'smoothingEnabled').name('启用跟枪减抖');
 fRecoil.add(CONFIG.recoil, 'smoothingThreshold', 0.0, 15.0, 0.5).name('跟枪减抖阈值');
 fRecoil.add(CONFIG.recoil, 'smoothingMult', 0.2, 1.0, 0.05).name('跟枪减抖倍率');
 fRecoil.open();
@@ -863,7 +866,9 @@ gui.add(actions, 'copy').name('复制当前参数 (Copy Config JSON)');
    ===================================================================== */
 const raycaster = new THREE.Raycaster();
 raycaster.far = 120;
-const centerNDC = new THREE.Vector2(0, 0);
+const centerNDC = new THREE.Vector2(0, 0);   // 腰射弹道 = 屏幕中心
+const rayTarget = new THREE.Vector2(0, 0);   // 实际射线 NDC（开镜跟随红点）
+const reticleNDC = new THREE.Vector3();
 
 function flashTarget(mesh) {
   const mat = mesh.material;
@@ -873,8 +878,21 @@ function flashTarget(mesh) {
 }
 
 function hitscan() {
-  camera.updateWorldMatrix(true, false);
-  raycaster.setFromCamera(centerNDC, camera);
+  camera.updateMatrixWorld(true);
+
+  // 开镜时射线跟随枪模红点：Bob / Sway / 弹簧跳动都会反映到弹着点，
+  // 按 adsT 在屏幕中心与红点 NDC 之间插值，避免开镜过渡期跳动。
+  rayTarget.copy(centerNDC);
+  if (reticleDot && adsT > 0.01) {
+    reticleDot.updateWorldMatrix(true, false);
+    reticleDot.getWorldPosition(reticleNDC).project(camera);
+    rayTarget.set(
+      THREE.MathUtils.lerp(0, reticleNDC.x, adsT),
+      THREE.MathUtils.lerp(0, reticleNDC.y, adsT)
+    );
+  }
+
+  raycaster.setFromCamera(rayTarget, camera);
   const hits = raycaster.intersectObjects(collidables, false);
   if (!hits.length) return;
 
@@ -904,7 +922,8 @@ function fireShot() {
     (isCrouchHeld() ? CONFIG.recoil.crouchMult : 1.0) *
     (adsHeld ? CONFIG.recoil.adsMult : 1.0);
 
-  const hSmoothMult = Math.abs(frameDX) > CONFIG.recoil.smoothingThreshold
+  const hSmoothMult = (CONFIG.recoil.smoothingEnabled &&
+    Math.abs(frameDX) > CONFIG.recoil.smoothingThreshold)
     ? CONFIG.recoil.smoothingMult
     : 1.0;
 
