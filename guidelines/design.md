@@ -144,6 +144,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "swayMax": 0.04,
     "bobFreq": 10,
     "bobAmp": 0.011,
+    "bobLength": 1,
     "pivotX": 0,
     "pivotY": 0,
     "pivotZ": 0,
@@ -404,11 +405,14 @@ gun.position = base + (swayX, swayY, 0) + (bobX, bobY, 0)
 
 ```text
 moveRatio = min(hSpeed / walkSpeed, 1.3)
-phase += dt * bobFreq * (0.55 + 0.45 * moveRatio)   // moveRatio > 0.04
+bobLength = max(0.05, bobLength)                     // 默认 1；越大周期越长、摆动越慢
+phase += dt * bobFreq * (0.55 + 0.45 * moveRatio) / bobLength   // moveRatio > 0.04
 bobScale = bobAmp * moveRatio * (1 - 0.85 * adsT)
 bobX = cos(phase) * bobScale
 bobY = |sin(phase)| * bobScale
 ```
+
+- `bobLength`（步频长度）为周期倍率：1 = 原始速度，>1 周期变长/更慢，<1 周期变短/更快；不影响 `bobAmp` 幅度。
 
 ---
 
@@ -512,7 +516,7 @@ raycaster.setFromCamera(rayTarget, camera)
 
 `new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 })`；`maxHeight: 100vh`、纵向滚动；对 `pointerdown / mousedown / click / contextmenu / wheel` 阻止冒泡（**不拦截 mouseup**，否则滑块会黏住）。
 
-四个文件夹，共 **49 个滑块 + 1 个复选框 + 3 个下拉 + 1 个曲线编辑器**：
+四个文件夹，共 **50 个滑块 + 1 个复选框 + 3 个下拉 + 1 个曲线编辑器**：
 
 ### 预设（顶部，文件夹外）
 
@@ -571,6 +575,7 @@ raycaster.setFromCamera(rayTarget, camera)
 | `swayAmount` | 甩枪惯性 | 0.0 | 0.005 | 0.0002 |
 | `swayRotAmount` | 甩枪偏转幅度 | 0.0 | 0.008 | 0.0002 |
 | `bobAmp` | 步频晃动幅度 | 0.0 | 0.03 | 0.001 |
+| `bobLength` | 步频长度 (倍率) | 0.2 | 3.0 | 0.05 |
 | `pivotX` | 旋转中心 ΔX (m) | -0.3 | 0.3 | 0.005 |
 | `pivotY` | 旋转中心 ΔY (m) | -0.3 | 0.3 | 0.005 |
 | `pivotZ` | 旋转中心 ΔZ (m) | -0.3 | 0.3 | 0.005 |
@@ -620,7 +625,7 @@ raycaster.setFromCamera(rayTarget, camera)
 推送前逐项确认，并更新本文件：
 
 1. 行为 / 参数 / 默认值是否与第 2.1 节一致；
-2. 面板滑块数量与范围是否与第 13 节一致（当前 49 滑块 + 1 复选框 + 3 下拉 + 曲线编辑器），六个预设是否与 2.3 节一致；
+2. 面板滑块数量与范围是否与第 13 节一致（当前 50 滑块 + 1 复选框 + 3 下拉 + 曲线编辑器），六个预设是否与 2.3 节一致；
 3. 新增或删除的交互、HUD、场景元素是否写入对应章节；
 4. 预设列表、localStorage key、迁移/合并规则与保存时机是否与第 2.2 / 2.3 节一致；
 5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、预设可切换、交互符合本文件）。

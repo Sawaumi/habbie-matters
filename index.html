@@ -294,6 +294,7 @@ const DEFAULT_CONFIG = {
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
     bobAmp: 0.011,           // 步频晃动幅度
+    bobLength: 1.0,          // 步频长度（周期倍率，越大摆动越慢）
     pivotX: 0,               // 后坐力旋转中心 ΔX（m，0 = 当前护木轴）
     pivotY: 0,               // 后坐力旋转中心 ΔY（m）
     pivotZ: 0,               // 后坐力旋转中心 ΔZ（m）
@@ -1693,6 +1694,7 @@ fViewmodel.add(CONFIG.viewmodel, 'adsKickScale', 0.0, 1.0, 0.01).name('开镜扰
 fViewmodel.add(CONFIG.viewmodel, 'swayAmount', 0.0, 0.005, 0.0002).name('甩枪惯性');
 fViewmodel.add(CONFIG.viewmodel, 'swayRotAmount', 0.0, 0.008, 0.0002).name('甩枪偏转幅度');
 fViewmodel.add(CONFIG.viewmodel, 'bobAmp', 0.0, 0.03, 0.001).name('步频晃动幅度');
+fViewmodel.add(CONFIG.viewmodel, 'bobLength', 0.2, 3.0, 0.05).name('步频长度 (倍率)');
 fViewmodel.add(CONFIG.viewmodel, 'fovPunch', 0.0, 3.0, 0.1).name('开火FOV扩张');
 
 const fPivot = fViewmodel.addFolder('后坐力旋转中心 (Pivot Δ)');
@@ -2459,8 +2461,9 @@ function update(dt) {
 
   const hSpeed = velocity.length();
   const moveRatio = Math.min(hSpeed / Math.max(0.001, CONFIG.move.walkSpeed), 1.3);
+  const bobLength = Math.max(0.05, CONFIG.viewmodel.bobLength || 1);
   if (moveRatio > 0.04) {
-    bobPhase += dt * CONFIG.viewmodel.bobFreq * (0.55 + 0.45 * moveRatio);
+    bobPhase += dt * CONFIG.viewmodel.bobFreq * (0.55 + 0.45 * moveRatio) / bobLength;
   }
   const bobScale = CONFIG.viewmodel.bobAmp * moveRatio * (1 - 0.85 * adsT);
   const bobX = Math.cos(bobPhase) * bobScale;
