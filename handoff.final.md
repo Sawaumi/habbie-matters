@@ -6,7 +6,7 @@
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment（public）
 - 本机开发路径：`E:\stuff\gameDev\HTML\repechage`
 - 分支：`main`（跟踪 `origin/main`）
-- 代码提交：`bc969fe` Apply tuned values to all five presets and add export-all；本 handoff 作为其后的提交加入并随本次 `main` 推送。
+- 代码提交：`8e6357a` Add import-all presets and make AR (JE) the startup default；本 handoff 作为其后的提交加入并随本次 `main` 推送。
 - 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）
 - 设计规范：`guidelines/design.md`（唯一事实；2.1 为 AR 出厂值，2.3 为五预设覆盖表）
 - 项目文档：`README.md`、`AGENTS.md`
@@ -25,7 +25,10 @@
   - 切换时先把当前 `CONFIG` 快照存回原预设，再深拷贝目标预设进 `CONFIG`，刷新 GUI、全息外圈与曲线编辑器；
   - 任一控件 / 曲线变化立即写回当前预设（内存）；本地开发同时写 localStorage；
   - 线上不持久化，但会话内切换保留各预设改动。
-- 面板底部新增 **Export All Presets**：一键复制 `{ version, active, presets }` 完整 JSON，便于换浏览器 / 换设备后交回代码。
+- **开屏默认固定为 `AR (JE)`**：启动时忽略 localStorage 里的上次 `active`，但各预设参数仍会恢复；`DEFAULT_PRESET` / `LEGACY_SEED_PRESET` 分离（旧单配置只作为 AR (COD) 种子）。
+- 面板底部新增：
+  - **Export All Presets**：一键复制 `{ version, active, presets }` 完整 JSON；
+  - **Import All Presets**：优先从剪贴板读取并导入全部预设，失败/为空时弹出粘贴框；校验后覆盖五个预设并应用 JSON 中的 `active`。
 - 本地存储：
   - 主 key `repechage.presets.v1`：`{ version: 1, active, presets: { 五个预设: 完整 CONFIG } }`；
   - 旧 key `repechage.config.v1` 仅用于迁移为 AR 初始值，首次保存后删除；
@@ -42,10 +45,11 @@
 
 用 headless Chrome（临时副本 + DOM 测试脚本）验证：
 
-- 页面加载无 JS 异常，43 个滑块 + 5 项预设下拉 + 3 个底部按钮齐全。
+- 页面加载无 JS 异常，43 个滑块 + 5 项预设下拉 + 4 个底部按钮（Reset / Copy / Export All / Import All）齐全。
+- 无本地存储时开屏选中 `AR (JE)`，读取值 650 RPM / FOV 90+68 / walk 4.5；加载已有预设参数时仍开屏 JE。
 - 逐预设切换读取：AR 840/hold，AK 600/toggle，JE 650/FOV 90/68/walk 4.5，TTF2 900/hold，DL 820/hold，均与用户 JSON 一致。
+- Import All 测试：空剪贴板 → 弹窗；导入含 AK 555 / COD 700 / JE walk 4.2 的 bundle → 五个预设覆盖、active 切到 AK、弹窗关闭；刷新后仍开屏 JE，且 AK/COD/JE 导入值保留。
 - 预设切换 / 实时写回 / Reset / 本地持久化 / 旧 key 迁移 / 非本地 host 不持久化等机制保持正常。
-- `Export All Presets` 按钮存在并调用完整预设 JSON 复制。
 
 ## 继续开发
 
