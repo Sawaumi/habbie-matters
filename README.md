@@ -24,7 +24,7 @@ python -m http.server 8000
 | 输入 | 动作 |
 | :--- | :--- |
 | 鼠标左键 | 按住全自动开火 |
-| 鼠标右键 | 开镜（默认 toggle 切换；可在 Aim 组改为 hold） |
+| 鼠标右键 | 开镜（默认 hold 按住；可在 Aim 组改为 toggle） |
 | W / A / S / D | 移动 |
 | Ctrl / C | 按住下蹲 |
 | ESC | 解锁鼠标，拖动右上角滑块调参 |
@@ -41,12 +41,14 @@ python -m http.server 8000
 ## 调参
 
 1. ESC 解锁鼠标，拖动右上角面板滑块实时试手感。
-2. 满意后点 **Copy Config JSON**。
+2. 满意后点 **Copy Config JSON**（当前预设）或 **Export All Presets**（全部 5 个预设）。
 3. 把 JSON 写回 `DEFAULT_CONFIG`（AR 预设的出厂值），其余预设可在 `FACTORY_PRESETS` 中调整。
 4. 本地刷新确认，提交并 push。
 5. 线上约 30 秒后自动更新。
 
 面板改动会存进当前预设并实时保存（仅本地开发持久化）；不写回 `DEFAULT_CONFIG` / `FACTORY_PRESETS` 就不会成为线上默认值。
+
+**注意**：localStorage 按「浏览器 + 地址（协议/端口）」隔离。用 Firefox 调的参数不会出现在 Chrome 里，换浏览器/换端口后请在原页面点 **Export All Presets** 再交接。
 
 ## 部署
 
