@@ -224,6 +224,7 @@ const DEFAULT_CONFIG = {
     crouchSpeed: 3.2,        // m/s
     adsSpeedMult: 0.65,      // 开镜移速倍率
     firingMovePenalty: 30,   // 开火时移速惩罚（减少的百分比，0-100）
+    firingMovePenaltyDuration: 250, // 开火惩罚持续时间（ms）
     accel: 65.0,             // 起步加速度
     friction: 11.0,          // 地面摩擦力（高摩擦保证急停干脆）
     standHeight: 1.7,        // 站立相机高度
@@ -244,6 +245,7 @@ const DEFAULT_CONFIG = {
   },
   recoil: {
     rpm: 840,                // 射速 (发/分钟)
+    fireMode: 'auto',        // 开火模式：auto = 按住连发，semi = 每次点击一发
     firstShotMult: 1.85,     // 首发射击后坐力倍率
     verticalKick: 0.008,     // 单发垂直上跳 (rad)
     verticalRandom: 0.004,   // 垂直随机量 (rad，叠加在 verticalKick 上)
@@ -292,6 +294,9 @@ const DEFAULT_CONFIG = {
     swayMax: 0.04,           // 甩枪最大偏移
     bobFreq: 10.0,           // 步频晃动频率
     bobAmp: 0.011,           // 步频晃动幅度
+    pivotX: 0,               // 后坐力旋转中心 ΔX（m，0 = 当前护木轴）
+    pivotY: 0,               // 后坐力旋转中心 ΔY（m）
+    pivotZ: 0,               // 后坐力旋转中心 ΔZ（m）
     fovPunch: 0.6            // 开火瞬间 FOV 扩张度数
   }
 };
@@ -697,6 +702,7 @@ function buildFactoryPresets() {
         },
         "recoil": {
           "rpm": 240,
+          "fireMode": "semi",
           "firstShotMult": 2.4,
           "verticalKick": 0.03,
           "verticalRandom": 0.008,
@@ -791,6 +797,8 @@ function mergeSavedConfig(target, source) {
         if (Number.isFinite(saved)) target[key] = saved;
       } else if (key === 'adsMode') {
         if (saved === 'hold' || saved === 'toggle') target[key] = saved;
+      } else if (key === 'fireMode') {
+        if (saved === 'auto' || saved === 'semi') target[key] = saved;
       } else {
         target[key] = saved;
       }
@@ -1141,6 +1149,7 @@ const hipRot = new THREE.Euler(0, 0, -0.012);            // 腰射也正对前�
 
 // 枪模 kick 的旋转轴：护木位置（非扳机手）
 const GUN_PIVOT = new THREE.Vector3(0, 0.002, -0.29);
+const GUN_PIVOT_ACTUAL = new THREE.Vector3();
 const kickEuler = new THREE.Euler();
 const kickMatrix = new THREE.Matrix4();
 const kickPivotRotated = new THREE.Vector3();
@@ -1478,6 +1487,8 @@ const velocity = new THREE.Vector2();   // x -> world x, y -> world z
 
 let locked = false;
 let firing = false;
+let semiShotQueued = false;
+let firePenaltyTimer = 0;   // 秒，开火移速惩罚剩余时间
 let adsHeld = false;
 let frameDX = 0;      // 本帧横向鼠标位移 (px, 右为正)
 let frameDY = 0;      // 本帧纵向鼠标位移 (px, 上为正)
@@ -1553,6 +1564,7 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   firing = false;
+  semiShotQueued = false;
   adsHeld = false;
   frameDX = 0;
   frameDY = 0;
@@ -1566,7 +1578,10 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mousedown', (e) => {
   if (!locked) return;
-  if (e.button === 0) firing = true;
+  if (e.button === 0) {
+    firing = true;
+    if (CONFIG.recoil.fireMode === 'semi') semiShotQueued = true;
+  }
   if (e.button === 2) {
     if (CONFIG.aim.adsMode === 'toggle') adsHeld = !adsHeld;
     else adsHeld = true;
@@ -1607,6 +1622,7 @@ document.addEventListener('pointerlockchange', () => {
   hintEl.classList.toggle('hidden', locked);
   if (!locked) {
     firing = false;
+    semiShotQueued = false;
     adsHeld = false;
     frameDX = 0;
     frameDY = 0;
@@ -1640,6 +1656,7 @@ gui.add(presetState, 'preset', PRESET_LABELS)
 
 const fRecoil = gui.addFolder('Recoil (压枪博弈)');
 const rpmController = fRecoil.add(CONFIG.recoil, 'rpm', 0.1, 1200, 0.05).name('射速 (RPM)');
+fRecoil.add(CONFIG.recoil, 'fireMode', ['auto', 'semi']).name('开火模式 (auto / semi)');
 fRecoil.add(CONFIG.recoil, 'firstShotMult', 1.0, 3.0, 0.05).name('首发射击倍率');
 fRecoil.add(CONFIG.recoil, 'verticalKick', 0.005, 0.06, 0.001).name('垂直后坐力');
 fRecoil.add(CONFIG.recoil, 'verticalRandom', 0.0, 0.02, 0.001).name('垂直随机量');
@@ -1677,13 +1694,21 @@ fViewmodel.add(CONFIG.viewmodel, 'swayAmount', 0.0, 0.005, 0.0002).name('甩枪�
 fViewmodel.add(CONFIG.viewmodel, 'swayRotAmount', 0.0, 0.008, 0.0002).name('甩枪偏转幅度');
 fViewmodel.add(CONFIG.viewmodel, 'bobAmp', 0.0, 0.03, 0.001).name('步频晃动幅度');
 fViewmodel.add(CONFIG.viewmodel, 'fovPunch', 0.0, 3.0, 0.1).name('开火FOV扩张');
+
+const fPivot = fViewmodel.addFolder('后坐力旋转中心 (Pivot Δ)');
+fPivot.add(CONFIG.viewmodel, 'pivotX', -0.3, 0.3, 0.005).name('ΔX (m)');
+fPivot.add(CONFIG.viewmodel, 'pivotY', -0.3, 0.3, 0.005).name('ΔY (m)');
+fPivot.add(CONFIG.viewmodel, 'pivotZ', -0.3, 0.3, 0.005).name('ΔZ (m)');
+fPivot.close();
 fViewmodel.open();
 
 const fMove = gui.addFolder('Move (移动与身法)');
 fMove.add(CONFIG.move, 'walkSpeed', 3.0, 12.0, 0.5).name('站立移速');
+fMove.add(CONFIG.move, 'standHeight', 1.2, 2.2, 0.01).name('玩家高度 (m)');
 fMove.add(CONFIG.move, 'crouchSpeed', 1.5, 6.0, 0.2).name('下蹲移速');
 fMove.add(CONFIG.move, 'adsSpeedMult', 0.3, 1.0, 0.05).name('开镜移速倍率');
 fMove.add(CONFIG.move, 'firingMovePenalty', 0, 100, 5).name('开火移速惩罚 (%)');
+fMove.add(CONFIG.move, 'firingMovePenaltyDuration', 0, 2000, 50).name('开火惩罚持续 (ms)');
 fMove.add(CONFIG.move, 'accel', 20, 120, 5).name('起步加速度');
 fMove.add(CONFIG.move, 'friction', 2.0, 20.0, 0.5).name('地面摩擦力');
 fMove.add(CONFIG.move, 'strafeTiltMax', 0.0, 0.06, 0.002).name('平移微倾幅度');
@@ -2199,6 +2224,8 @@ function sampleRecoilCurve(points, t) {
 
 function fireShot() {
   shotCount++;
+  // 开火移速惩罚：每次开火只刷新持续时间，不叠加
+  firePenaltyTimer = Math.max(0, CONFIG.move.firingMovePenaltyDuration || 0) / 1000;
 
   const mult = (shotCount === 1 ? CONFIG.recoil.firstShotMult : 1.0) *
     (isCrouchHeld() ? CONFIG.recoil.crouchMult : 1.0) *
@@ -2277,16 +2304,20 @@ function update(dt) {
   /* ---- 12.2 开火节奏 ---- */
   timeSinceLastShot += dt;
   if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - dt);
-  if (firing && fireCooldown <= 0) {
+  const semiMode = CONFIG.recoil.fireMode === 'semi';
+  if (!semiMode) semiShotQueued = false;
+  const wantFire = semiMode ? semiShotQueued : firing;
+  if (wantFire && fireCooldown <= 0) {
     fireShot();
     fireCooldown = 60 / CONFIG.recoil.rpm;
+    if (semiMode) semiShotQueued = false;
   }
   if (!firing && fireTime > 0) {
     fireTime = Math.max(0, fireTime - CONFIG.recoil.curveDecay * dt);
   }
 
   // 停火后经过 recenterDelay 开始回正随机扰动
-  if (!firing && timeSinceLastShot * 1000 > CONFIG.viewmodel.recenterDelay) {
+  if (timeSinceLastShot * 1000 > CONFIG.viewmodel.recenterDelay) {
     const recenterRate = 7 / Math.max(0.02, CONFIG.viewmodel.returnTime / 1000);
     const recenterAlpha = 1 - Math.exp(-recenterRate * dt);
     driftPitch -= driftPitch * recenterAlpha;
@@ -2311,7 +2342,7 @@ function update(dt) {
   }
 
   /* ---- 12.4 自动回正（垂直 + 水平） ---- */
-  if (!firing && timeSinceLastShot * 1000 > CONFIG.recoil.recoveryDelay) {
+  if (timeSinceLastShot * 1000 > CONFIG.recoil.recoveryDelay) {
     shotCount = 0;
     if (Math.abs(accumulatedPitch) > 1e-5) {
       const recoverStep = accumulatedPitch * (1 - Math.exp(-CONFIG.recoil.recoverySpeed * dt));
@@ -2330,10 +2361,11 @@ function update(dt) {
   pitchObject.rotation.x = THREE.MathUtils.clamp(pitchObject.rotation.x, -HALF_PI_LIMIT, HALF_PI_LIMIT);
 
   /* ---- 12.5 移动（Source 风格） ---- */
+  firePenaltyTimer = Math.max(0, firePenaltyTimer - dt);
   const firePenalty = Math.min(100, Math.max(0, CONFIG.move.firingMovePenalty || 0)) / 100;
   const maxSpeed = (crouching ? CONFIG.move.crouchSpeed : CONFIG.move.walkSpeed) *
     (adsHeld ? CONFIG.move.adsSpeedMult : 1.0) *
-    (firing ? 1 - firePenalty : 1.0);
+    (firePenaltyTimer > 0 ? 1 - firePenalty : 1.0);
 
   let speed = velocity.length();
   if (speed > 0.001) {
@@ -2447,10 +2479,15 @@ function update(dt) {
 
   kickEuler.set(kickX, kickY, kickZ);
   kickMatrix.makeRotationFromEuler(kickEuler);
-  kickPivotRotated.copy(GUN_PIVOT).applyMatrix4(kickMatrix);
-  const pivotDX = GUN_PIVOT.x - kickPivotRotated.x;
-  const pivotDY = GUN_PIVOT.y - kickPivotRotated.y;
-  const pivotDZ = GUN_PIVOT.z - kickPivotRotated.z;
+  GUN_PIVOT_ACTUAL.set(
+    GUN_PIVOT.x + (CONFIG.viewmodel.pivotX || 0),
+    GUN_PIVOT.y + (CONFIG.viewmodel.pivotY || 0),
+    GUN_PIVOT.z + (CONFIG.viewmodel.pivotZ || 0)
+  );
+  kickPivotRotated.copy(GUN_PIVOT_ACTUAL).applyMatrix4(kickMatrix);
+  const pivotDX = GUN_PIVOT_ACTUAL.x - kickPivotRotated.x;
+  const pivotDY = GUN_PIVOT_ACTUAL.y - kickPivotRotated.y;
+  const pivotDZ = GUN_PIVOT_ACTUAL.z - kickPivotRotated.z;
 
   gun.position.set(
     baseX + swayX + bobX + pivotDX,

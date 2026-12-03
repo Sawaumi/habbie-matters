@@ -41,6 +41,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "crouchSpeed": 3.2,
     "adsSpeedMult": 0.65,
     "firingMovePenalty": 30,
+    "firingMovePenaltyDuration": 250,
     "accel": 65,
     "friction": 11,
     "standHeight": 1.7,
@@ -61,6 +62,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
   },
   "recoil": {
     "rpm": 840,
+    "fireMode": "auto",
     "firstShotMult": 1.85,
     "verticalKick": 0.008,
     "verticalRandom": 0.004,
@@ -142,6 +144,9 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "swayMax": 0.04,
     "bobFreq": 10,
     "bobAmp": 0.011,
+    "pivotX": 0,
+    "pivotY": 0,
+    "pivotZ": 0,
     "fovPunch": 0.6
   }
 }
@@ -232,7 +237,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 | :--- | :--- |
 | move | `walkSpeed 6.4`、`crouchSpeed 3.1`、`adsSpeedMult 0.65`、`accel 60`、`friction 11`、`strafeTiltMax 0.024` |
 | aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 52`、`adsLerpSpeed 10`、`adsMode hold` |
-| recoil | `rpm 240`、`firstShotMult 2.4`、`verticalKick 0.03`、`verticalRandom 0.008`、`horizontalRange 0.015`、`horizontalFixed 0`、`kickSnappiness 18`、`recoveryDelay 250`、`recoverySpeed 7`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled false`、`curveStep 100`、`curveDecay 1200`、`vertCurve [{0,2.2},{100,1.6},{300,1.2},{600,1},{1000,0.8}]`、`horizCurve [{0,0.4},{150,-0.3},{350,0.5},{600,0.2},{1000,0.1}]` |
+| recoil | `rpm 240`、`fireMode semi`、`firstShotMult 2.4`、`verticalKick 0.03`、`verticalRandom 0.008`、`horizontalRange 0.015`、`horizontalFixed 0`、`kickSnappiness 18`、`recoveryDelay 250`、`recoverySpeed 7`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled false`、`curveStep 100`、`curveDecay 1200`、`vertCurve [{0,2.2},{100,1.6},{300,1.2},{600,1},{1000,0.8}]`、`horizCurve [{0,0.4},{150,-0.3},{350,0.5},{600,0.2},{1000,0.1}]` |
 | viewmodel | `kickZ 0.12`、`kickPitch 0.22`、`kickYaw 0.05`、`kickRoll 0.08`、`randomPitch 0.008`、`randomYaw 0.008`、`randomRoll 0.006`、`kickTime 45`、`returnTime 240`、`recenterDelay 450`、`adsKickScale 0.18`、`swayAmount 0.003`、`swayRotAmount 0.004`、`bobAmp 0.014`、`fovPunch 1.4` |
 
 - 切换预设会保留每个预设各自的调参（内存 + 本地存储）；`Reset Preset` 只重置当前预设。
@@ -289,7 +294,10 @@ dPitch    =  frameDY * sens
 - 水平速度 `velocity (vx, vz)`：
   1. 摩擦：`drop = speed * friction * dt`，`newSpeed = max(0, speed - drop)`；
   2. 输入：`accel * dt` 沿 `wishDir` 累加（W/S 前后、A/D 左右，按 yaw 变换）；
-  3. 限速：`maxSpeed = (crouching ? crouchSpeed : walkSpeed) * (adsHeld ? adsSpeedMult : 1) * (firing ? 1 - firingMovePenalty/100 : 1)`；`firingMovePenalty` 为 0–100 的百分比，仅按住左键（`firing = true`）时生效；
+  3. 限速：`maxSpeed = (crouching ? crouchSpeed : walkSpeed) * (adsHeld ? adsSpeedMult : 1) * (firePenaltyTimer > 0 ? 1 - firingMovePenalty/100 : 1)`；
+     - 每次 `fireShot()` 把 `firePenaltyTimer` 设为 `firingMovePenaltyDuration / 1000` 秒，**只刷新、不叠加**；
+     - 每帧 `firePenaltyTimer = max(0, firePenaltyTimer - dt)`；计时结束后退出惩罚，与是否仍按住左键无关；
+     - `firingMovePenalty` 为 0–100 的百分比，`firingMovePenaltyDuration` 为 0–2000ms；
   4. 位移：`pos += velocity * dt`。
 - 无活动范围限制（已移除空气墙），玩家可以走出地板。
 - 下蹲高度：`yawObject.position.y` 向 `standHeight` / `crouchHeight` 指数插值，速率 `crouchLerpSpeed`。
@@ -299,9 +307,9 @@ dPitch    =  frameDY * sens
 
 ## 6. 后坐力（注入式）
 
-状态：`pendingPitch`、`pendingYaw`、`accumulatedPitch`、`accumulatedYaw`、`shotCount`、`timeSinceLastShot`、`fireCooldown`。
+状态：`pendingPitch`、`pendingYaw`、`accumulatedPitch`、`accumulatedYaw`、`shotCount`、`timeSinceLastShot`、`fireCooldown`、`fireMode`、`semiShotQueued`。
 
-开火节奏：`fireCooldown = 60 / rpm`；按住左键且冷却结束时触发 `fireShot()`。
+开火节奏：`fireCooldown = 60 / rpm`；`auto` 时按住左键、冷却结束即触发 `fireShot()`；`semi` 时每次按下左键排队一发，冷却结束后触发并清除队列。
 
 单发倍率：
 
@@ -331,11 +339,15 @@ fireTime      = min(1000, fireTime + curveStep)
   - 曲线纵轴范围 -3 到 +3，标准值 ±1；编辑器画有 +1 / -1 两条标定线；
   - 关键帧之间使用单调三次 Hermite 插值；倍率 <1 减后坐、>1 加后坐、负值反向。
 
+- 开火模式 `CONFIG.recoil.fireMode`：
+  - `auto`：按住左键，冷却结束就继续开火；
+  - `semi`：鼠标左键按下时只排队一发，按住不会连发；`semiShotQueued` 在发射后清除。
+
 每帧顺序：
 
 1. 玩家鼠标输入写入 `yawObject.rotation.y` / `pitchObject.rotation.x`；鼠标反向移动时抵扣对应轴的后坐（`accumulatedPitch` / `accumulatedYaw`），不越过零位。
 2. 注入：`alpha = 1 - exp(-kickSnappiness * dt)`，`step = pending * alpha` 加到相机与 `accumulatedPitch` / `accumulatedYaw`，并从 pending 扣除。
-3. 回正：未开火且 `timeSinceLastShot * 1000 > recoveryDelay`（`recoveryDelay` 单位 ms）时 `shotCount = 0`，`accumulatedPitch` 与 `accumulatedYaw` 同时按 `recoverySpeed` 指数衰减，并同步扣除相机 pitch / yaw。
+3. 回正：仅由 `timeSinceLastShot * 1000 > recoveryDelay`（`recoveryDelay` 单位 ms）启动，**不再检查是否按住左键**；启动后 `shotCount = 0`，`accumulatedPitch` 与 `accumulatedYaw` 同时按 `recoverySpeed` 指数衰减，并同步扣除相机 pitch / yaw。
 4. 俯仰再次 clamp。
 
 ---
@@ -372,14 +384,15 @@ base      = lerp(hipPos, adsPos, adsT)
 baseRot   = lerp(hipRot, 0, adsT)
 
 GUN_PIVOT = (0, 0.002, -0.29)          // 护木旋转轴（非扳机手）
+PIVOT      = GUN_PIVOT + (pivotX, pivotY, pivotZ)   // Viewmodel 参数组，0 = 当前护木轴
 gun.rotation = baseRot + kick
 gun.position = base + (swayX, swayY, 0) + (bobX, bobY, 0)
              + (0, 0, springZ.value)
-             + (GUN_PIVOT - R(kick) * GUN_PIVOT)
+             + (PIVOT - R(kick) * PIVOT)
 ```
 
 - `adsKickScale` 默认 0.15：开镜开火时反解枪收到的 kick，只保留 15% 作为净扰动，使红点保持在屏幕中心附近；腰射完整保留 kick。
-- kick 以护木 `GUN_PIVOT` 为旋转轴：护木点位置保持不变，握把 / 枪托随旋转后摆。
+- kick 以 `PIVOT` 为旋转轴：`pivotX/Y/Z` 是相对原护木轴的偏移（m），默认 0；改大后旋转中心移动，护木不再固定，枪身整体围绕新中心摆动。
 - `springZ` 始终完整，用于后坐位移。
 
 甩枪（位置）：目标 `clamp(-frameDX * swayAmount, ±swayMax) * (1 - 0.75 * adsT)`，`frameDY` 同理用于 Y；指数平滑速率 14。
@@ -409,7 +422,7 @@ bobY = |sin(phase)| * bobScale
   1. **固定后座**：给弹簧设置目标 `kickZ` / `kickPitch` / `±kickYaw` / `±kickRoll`，由弹簧上升再回归 0；
   2. **随机扰动**：累积 `driftPitch/Yaw/Roll += ±randomPitch/Yaw/Roll`，不随弹簧回归。
 - 枪体旋转 = `(弹簧值 + drift) × adsKickScale`；ADS 时随机扰动与后座一起按 `adsKickScale` 缩小。
-- 停火后 `timeSinceLastShot * 1000 > recenterDelay` 时，drift 以 `returnTime` 的时标指数回正到 0，实现总 viewmodel 回正。
+- 距上次开火 `timeSinceLastShot * 1000 > recenterDelay` 时（不检查是否按住左键），drift 以 `returnTime` 的时标指数回正到 0，实现总 viewmodel 回正。
 - 四个轴共用 `kickTime` / `returnTime`；`recenterDelay` 控制回正开始时间。
 
 每次开火（`fireShot`）：
@@ -499,7 +512,7 @@ raycaster.setFromCamera(rayTarget, camera)
 
 `new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 })`；`maxHeight: 100vh`、纵向滚动；对 `pointerdown / mousedown / click / contextmenu / wheel` 阻止冒泡（**不拦截 mouseup**，否则滑块会黏住）。
 
-四个文件夹，共 **44 个滑块 + 1 个复选框 + 2 个下拉 + 1 个曲线编辑器**：
+四个文件夹，共 **49 个滑块 + 1 个复选框 + 3 个下拉 + 1 个曲线编辑器**：
 
 ### 预设（顶部，文件夹外）
 
@@ -515,6 +528,7 @@ raycaster.setFromCamera(rayTarget, camera)
 | 参数 | 名称 | min | max | step |
 | :--- | :--- | :---: | :---: | :---: |
 | `rpm` | 射速 (RPM) | 0.1 | 1200 | 0.05 |
+| `fireMode` | 开火模式 (auto / semi) | — | — | 下拉 |
 | `firstShotMult` | 首发射击倍率 | 1.0 | 3.0 | 0.05 |
 | `verticalKick` | 垂直后坐力 | 0.005 | 0.06 | 0.001 |
 | `verticalRandom` | 垂直随机量 | 0.0 | 0.02 | 0.001 |
@@ -557,6 +571,9 @@ raycaster.setFromCamera(rayTarget, camera)
 | `swayAmount` | 甩枪惯性 | 0.0 | 0.005 | 0.0002 |
 | `swayRotAmount` | 甩枪偏转幅度 | 0.0 | 0.008 | 0.0002 |
 | `bobAmp` | 步频晃动幅度 | 0.0 | 0.03 | 0.001 |
+| `pivotX` | 旋转中心 ΔX (m) | -0.3 | 0.3 | 0.005 |
+| `pivotY` | 旋转中心 ΔY (m) | -0.3 | 0.3 | 0.005 |
+| `pivotZ` | 旋转中心 ΔZ (m) | -0.3 | 0.3 | 0.005 |
 | `fovPunch` | 开火FOV扩张 | 0.0 | 3.0 | 0.1 |
 
 ### Move（默认折叠）
@@ -564,9 +581,11 @@ raycaster.setFromCamera(rayTarget, camera)
 | 参数 | 名称 | min | max | step |
 | :--- | :--- | :---: | :---: | :---: |
 | `walkSpeed` | 站立移速 | 3.0 | 12.0 | 0.5 |
+| `standHeight` | 玩家高度 (m) | 1.2 | 2.2 | 0.01 |
 | `crouchSpeed` | 下蹲移速 | 1.5 | 6.0 | 0.2 |
 | `adsSpeedMult` | 开镜移速倍率 | 0.3 | 1.0 | 0.05 |
 | `firingMovePenalty` | 开火移速惩罚 (%) | 0 | 100 | 5 |
+| `firingMovePenaltyDuration` | 开火惩罚持续 (ms) | 0 | 2000 | 50 |
 | `accel` | 起步加速度 | 20 | 120 | 5 |
 | `friction` | 地面摩擦力 | 2.0 | 20.0 | 0.5 |
 | `strafeTiltMax` | 平移微倾幅度 | 0.0 | 0.06 | 0.002 |
@@ -601,7 +620,7 @@ raycaster.setFromCamera(rayTarget, camera)
 推送前逐项确认，并更新本文件：
 
 1. 行为 / 参数 / 默认值是否与第 2.1 节一致；
-2. 面板滑块数量与范围是否与第 13 节一致（当前 44 滑块 + 1 复选框 + 2 下拉 + 曲线编辑器），六个预设是否与 2.3 节一致；
+2. 面板滑块数量与范围是否与第 13 节一致（当前 49 滑块 + 1 复选框 + 3 下拉 + 曲线编辑器），六个预设是否与 2.3 节一致；
 3. 新增或删除的交互、HUD、场景元素是否写入对应章节；
 4. 预设列表、localStorage key、迁移/合并规则与保存时机是否与第 2.2 / 2.3 节一致；
 5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、预设可切换、交互符合本文件）。
