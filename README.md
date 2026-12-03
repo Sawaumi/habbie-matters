@@ -29,20 +29,21 @@ python -m http.server 8000
 | Ctrl / C | 按住下蹲 |
 | ESC | 解锁鼠标，拖动右上角滑块调参 |
 
-点击画面锁定鼠标。手感预设：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
+点击画面锁定鼠标。手感预设：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，开屏默认 `AR (JE)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
 
 ## 手感预设
 
 1. ESC 解锁鼠标，在面板顶部的「手感预设 (Preset)」下拉切换。
 2. 切换时当前调参会实时保存回原预设，加载目标预设的已保存值。
-3. 本地开发（localhost / 127.0.0.1）下，五个预设与当前选择会写入 localStorage，刷新后恢复；线上 Pages 不持久化，刷新回到出厂预设。
+3. 本地开发（localhost / 127.0.0.1）下，五个预设的参数会写入 localStorage，刷新后恢复各预设参数；但开屏固定选中 `AR (JE)`，不恢复上次选中项。线上 Pages 不持久化，刷新回到出厂预设。
 4. `Reset Preset` 只重置当前预设。
+5. **Import All Presets** 会优先读取剪贴板中的全部预设 JSON；失败时弹出粘贴框，导入后覆盖五个预设。
 
 ## 调参
 
 1. ESC 解锁鼠标，拖动右上角面板滑块实时试手感。
 2. 满意后点 **Copy Config JSON**（当前预设）或 **Export All Presets**（全部 5 个预设）。
-3. 把 JSON 写回 `DEFAULT_CONFIG`（AR 预设的出厂值），其余预设可在 `FACTORY_PRESETS` 中调整。
+3. 把 JSON 写回 `DEFAULT_CONFIG`（AR 预设的出厂值），其余预设可在 `FACTORY_PRESETS` 中调整；也可以直接把 Export All 的 JSON 交给 agent 处理。
 4. 本地刷新确认，提交并 push。
 5. 线上约 30 秒后自动更新。
 

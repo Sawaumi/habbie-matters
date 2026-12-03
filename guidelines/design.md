@@ -19,16 +19,16 @@
 
 ## 2. 默认值系统
 
-- `DEFAULT_CONFIG` 是 **AR (COD)** 预设的出厂默认值；`FACTORY_PRESETS` 是四个手感预设的出厂值（其余三个以 `DEFAULT_CONFIG` 为底，覆盖各自差异，见 2.3）。
+- `DEFAULT_CONFIG` 是 **AR (COD)** 预设的出厂默认值；`FACTORY_PRESETS` 是五个手感预设的出厂值（其余四个以 `DEFAULT_CONFIG` 为底，覆盖各自差异，见 2.3）。
 - `CONFIG = structuredClone(DEFAULT_CONFIG)` 是**当前预设**的运行时配置；渲染、物理、弹道全部直接读写 `CONFIG`。
-- 调参面板顶部有预设下拉：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。
+- 调参面板顶部有预设下拉：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，**开屏默认 `AR (JE)`**。
 - 切换预设：先把当前 `CONFIG` 快照存回原预设，再把目标预设深拷贝进 `CONFIG`，刷新全部控制器、全息外圈距离与曲线编辑器；切换本身也立即保存。
 - 调参面板直接读写 `CONFIG`；任一控件或曲线变化都会实时存回当前预设（内存），本地开发同时写入 `localStorage`。
-- **本地持久化（仅本地开发）**：`localhost` / `127.0.0.1` / `::1` 下，任一控件变化即写入 `localStorage`，下次启动自动恢复。
-- **线上 Pages**：不读取也不写入 `localStorage`，并会清除已有 key；刷新后始终回到上传的 `DEFAULT_CONFIG`（AR）与其余出厂预设。
+- **本地持久化（仅本地开发）**：`localhost` / `127.0.0.1` / `::1` 下，任一控件变化即写入 `localStorage`，下次启动恢复各预设参数；但**开屏固定选中 `DEFAULT_PRESET`（AR (JE)）**，不恢复上次选中项。
+- **线上 Pages**：不读取也不写入 `localStorage`，并会清除已有 key；刷新后始终回到开屏默认 `AR (JE)` 与其余出厂预设。
 - 发布默认值的方式仍然是把 **Copy Config JSON** 的结果写回 `DEFAULT_CONFIG`；本地存储只影响当前浏览器的本地开发会话。
 - **Reset Preset**：只把**当前预设**恢复为其出厂值；本地开发时同时覆盖写入本地存储。
-- 面板底部按钮：`Reset Preset`、`Copy Config JSON`、`Export All Presets`（复制 `{ version, active, presets }` 完整 JSON，便于跨浏览器 / 跨设备交接；剪贴板失败时回退到 textarea + `execCommand`）。
+- 面板底部按钮：`Reset Preset`、`Copy Config JSON`、`Export All Presets`、`Import All Presets`（导入 `{ version, active, presets }` 完整 JSON，覆盖五个预设并应用其中的 `active`；剪贴板失败时回退到 textarea + `execCommand`）。
 
 ### 2.1 默认配置
 
@@ -154,7 +154,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 ```json
 {
   "version": 1,
-  "active": "AR (COD)",
+  "active": "AR (JE)",
   "presets": {
     "AK (CS)": { "...": "完整 CONFIG" },
     "AR (COD)": { "...": "完整 CONFIG" },
@@ -166,7 +166,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 ```
 
 - 旧 KEY `repechage.config.v1`（上一版单配置）仅用于迁移：启动时先按旧规则合并进 `CONFIG`，再把它作为 `AR (COD)` 的初始值；首次保存预设后删除旧 key。
-- 启动顺序：`CONFIG = structuredClone(DEFAULT_CONFIG)` → 读取旧 key 合并 → 建立五个出厂预设并把 `AR (COD)` 设为当前 `CONFIG` → 若存在 `repechage.presets.v1`，逐预设合并并应用其中的 `active`。
+- 启动顺序：`CONFIG = structuredClone(DEFAULT_CONFIG)` → 读取旧 key 合并 → 建立五个出厂预设（旧 `CONFIG` 作为 `AR (COD)` 种子）→ 若存在 `repechage.presets.v1`，逐预设合并 → **无论存储里的 `active` 是什么，当前选中固定为 `DEFAULT_PRESET`（AR (JE)）**，并把该预设深拷贝进 `CONFIG`。
 - 合并规则（逐预设）：
   - 只接受 `DEFAULT_CONFIG` 中已存在的键，未知键忽略；
   - 类型必须与默认值一致（number / boolean / string）；
@@ -183,7 +183,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 
 ### 2.3 手感预设
 
-- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`、`SMG (TTF2)`、`SMG (DL)`；默认 `AR (COD)`。
+- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`（开屏默认）、`SMG (TTF2)`、`SMG (DL)`。
 - `AR (COD)` 的出厂值就是 2.1 节的 `DEFAULT_CONFIG`；其余预设以它为底，覆盖下表字段，未列出的字段继承 AR。
 - `AR (JE)` 已独立调校（低移速 / 大 FOV / 低腰射跟随），不再复制 COD。
 - 下表中的曲线为完整替换（不是叠加）。
@@ -497,7 +497,7 @@ raycaster.setFromCamera(rayTarget, camera)
 | `preset` | 手感预设 (Preset) | `AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)` |
 
 - 下拉切换立即保存当前预设并加载目标预设（见 2.3）。
-- `Reset Preset` 恢复当前预设的出厂值；`Copy Config JSON` 复制当前预设的 `CONFIG`；`Export All Presets` 复制 `{ version, active, presets }` 全部预设，用于跨浏览器/设备交接。
+- `Reset Preset` 恢复当前预设的出厂值；`Copy Config JSON` 复制当前预设的 `CONFIG`；`Export All Presets` 复制 `{ version, active, presets }` 全部预设；`Import All Presets` 优先读取剪贴板，失败时打开粘贴框，校验后覆盖五个预设并应用 `active`。
 
 ### Recoil（默认展开）
 
