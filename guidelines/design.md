@@ -19,9 +19,9 @@
 
 ## 2. 默认值系统
 
-- `DEFAULT_CONFIG` 是 **AR (COD)** 预设的出厂默认值；`FACTORY_PRESETS` 是五个手感预设的出厂值（其余四个以 `DEFAULT_CONFIG` 为底，覆盖各自差异，见 2.3）。
+- `DEFAULT_CONFIG` 是 **AR (COD)** 预设的出厂默认值；`FACTORY_PRESETS` 是六个手感预设的出厂值（其余五个以 `DEFAULT_CONFIG` 为底，覆盖各自差异，见 2.3）。
 - `CONFIG = structuredClone(DEFAULT_CONFIG)` 是**当前预设**的运行时配置；渲染、物理、弹道全部直接读写 `CONFIG`。
-- 调参面板顶部有预设下拉：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，**开屏默认 `AR (JE)`**。
+- 调参面板顶部有预设下拉：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)` / `SG (DL)`，**开屏默认 `AR (JE)`**。
 - 切换预设：先把当前 `CONFIG` 快照存回原预设，再把目标预设深拷贝进 `CONFIG`，刷新全部控制器、全息外圈距离与曲线编辑器；切换本身也立即保存。
 - 调参面板直接读写 `CONFIG`；任一控件或曲线变化都会实时存回当前预设（内存），本地开发同时写入 `localStorage`。
 - **本地持久化（仅本地开发）**：`localhost` / `127.0.0.1` / `::1` 下，任一控件变化即写入 `localStorage`，下次启动恢复各预设参数；但**开屏固定选中 `DEFAULT_PRESET`（AR (JE)）**，不恢复上次选中项。
@@ -160,7 +160,8 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "AR (COD)": { "...": "完整 CONFIG" },
     "AR (JE)": { "...": "完整 CONFIG" },
     "SMG (TTF2)": { "...": "完整 CONFIG" },
-    "SMG (DL)": { "...": "完整 CONFIG" }
+    "SMG (DL)": { "...": "完整 CONFIG" },
+    "SG (DL)": { "...": "完整 CONFIG" }
   }
 }
 ```
@@ -183,7 +184,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 
 ### 2.3 手感预设
 
-- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`（开屏默认）、`SMG (TTF2)`、`SMG (DL)`。
+- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`（开屏默认）、`SMG (TTF2)`、`SMG (DL)`、`SG (DL)`。
 - `AR (COD)` 的出厂值就是 2.1 节的 `DEFAULT_CONFIG`；其余预设以它为底，覆盖下表字段，未列出的字段继承 AR。
 - `AR (JE)` 已独立调校（低移速 / 大 FOV / 低腰射跟随），不再复制 COD。
 - 下表中的曲线为完整替换（不是叠加）。
@@ -223,6 +224,15 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 | aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 11` |
 | recoil | `rpm 820`、`firstShotMult 1.5`、`verticalKick 0.007`、`verticalRandom 0.005`、`horizontalRange 0.005`、`horizontalFixed -0.002`、`kickSnappiness 10`、`recoveryDelay 60`、`recoverySpeed 12`、`crouchMult 0.9`、`curveStep 45`、`curveDecay 2200`、`horizCurve [{0,-0.293527},{178.094686,0.265795},{304.915066,1.486134},{358.313121,0.520032},{518.507285,0.1641}]` |
 | viewmodel | `kickZ 0.06`、`kickPitch 0.055`、`kickYaw 0.03`、`kickRoll 0.045`、`randomPitch 0.004`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 28`、`returnTime 150`、`adsKickScale 0.1`、`swayAmount 0.0026`、`swayRotAmount 0.0032`、`bobAmp 0.012`、`fovPunch 0.65` |
+
+**SG (DL)** — 低射速、重单发后坐、强枪模冲击的霰弹枪初值（`rpm` 下限 0.1，当前 240）：
+
+| 模块 | 覆盖值 |
+| :--- | :--- |
+| move | `walkSpeed 6.4`、`crouchSpeed 3.1`、`adsSpeedMult 0.65`、`accel 60`、`friction 11`、`strafeTiltMax 0.024` |
+| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 52`、`adsLerpSpeed 10`、`adsMode hold` |
+| recoil | `rpm 240`、`firstShotMult 2.4`、`verticalKick 0.03`、`verticalRandom 0.008`、`horizontalRange 0.015`、`horizontalFixed 0`、`kickSnappiness 18`、`recoveryDelay 250`、`recoverySpeed 7`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled false`、`curveStep 100`、`curveDecay 1200`、`vertCurve [{0,2.2},{100,1.6},{300,1.2},{600,1},{1000,0.8}]`、`horizCurve [{0,0.4},{150,-0.3},{350,0.5},{600,0.2},{1000,0.1}]` |
+| viewmodel | `kickZ 0.12`、`kickPitch 0.22`、`kickYaw 0.05`、`kickRoll 0.08`、`randomPitch 0.008`、`randomYaw 0.008`、`randomRoll 0.006`、`kickTime 45`、`returnTime 240`、`recenterDelay 450`、`adsKickScale 0.18`、`swayAmount 0.003`、`swayRotAmount 0.004`、`bobAmp 0.014`、`fovPunch 1.4` |
 
 - 切换预设会保留每个预设各自的调参（内存 + 本地存储）；`Reset Preset` 只重置当前预设。
 - 线上不持久化，切换仅对当前会话有效。
@@ -494,7 +504,7 @@ raycaster.setFromCamera(rayTarget, camera)
 
 | 参数 | 名称 | 取值 |
 | :--- | :--- | :--- |
-| `preset` | 手感预设 (Preset) | `AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)` |
+| `preset` | 手感预设 (Preset) | `AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)` / `SG (DL)` |
 
 - 下拉切换立即保存当前预设并加载目标预设（见 2.3）。
 - `Reset Preset` 恢复当前预设的出厂值；`Copy Config JSON` 复制当前预设的 `CONFIG`；`Export All Presets` 复制 `{ version, active, presets }` 全部预设；`Import All Presets` 优先读取剪贴板，失败时打开粘贴框，校验后覆盖五个预设并应用 `active`。
@@ -503,7 +513,7 @@ raycaster.setFromCamera(rayTarget, camera)
 
 | 参数 | 名称 | min | max | step |
 | :--- | :--- | :---: | :---: | :---: |
-| `rpm` | 射速 (RPM) | 200 | 1200 | 10 |
+| `rpm` | 射速 (RPM) | 0.1 | 1200 | 0.05 |
 | `firstShotMult` | 首发射击倍率 | 1.0 | 3.0 | 0.05 |
 | `verticalKick` | 垂直后坐力 | 0.005 | 0.06 | 0.001 |
 | `verticalRandom` | 垂直随机量 | 0.0 | 0.02 | 0.001 |

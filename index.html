@@ -295,7 +295,7 @@ const DEFAULT_CONFIG = {
   }
 };
 /* ---------------- 手感预设 ---------------- */
-const PRESET_LABELS = ['AK (CS)', 'AR (COD)', 'AR (JE)', 'SMG (TTF2)', 'SMG (DL)'];
+const PRESET_LABELS = ['AK (CS)', 'AR (COD)', 'AR (JE)', 'SMG (TTF2)', 'SMG (DL)', 'SG (DL)'];
 const DEFAULT_PRESET = 'AR (JE)';
 const LEGACY_SEED_PRESET = 'AR (COD)';
 const PRESET_STORAGE_KEY = 'repechage.presets.v1';
@@ -673,7 +673,76 @@ function buildFactoryPresets() {
       }
     ),
     // AR (COD) factory = DEFAULT_CONFIG
-    'AR (COD)': structuredClone(DEFAULT_CONFIG)
+    'AR (COD)': structuredClone(DEFAULT_CONFIG),
+    // SG (DL): low rate, heavy per-shot kick, wide horizontal sway
+    'SG (DL)': make(
+      {
+        "move": {
+          "walkSpeed": 6.4,
+          "crouchSpeed": 3.1,
+          "adsSpeedMult": 0.65,
+          "accel": 60,
+          "friction": 11,
+          "strafeTiltMax": 0.024
+        },
+        "aim": {
+          "hipSensitivity": 0.0012,
+          "hipFov": 100,
+          "adsFov": 52,
+          "adsLerpSpeed": 10,
+          "adsMode": "hold",
+          "holoBulletFollow": 1,
+          "hipBulletFollow": 1
+        },
+        "recoil": {
+          "rpm": 240,
+          "firstShotMult": 2.4,
+          "verticalKick": 0.03,
+          "verticalRandom": 0.008,
+          "horizontalRange": 0.015,
+          "horizontalFixed": 0,
+          "kickSnappiness": 18,
+          "recoveryDelay": 250,
+          "recoverySpeed": 7,
+          "crouchMult": 0.8,
+          "adsMult": 0.9,
+          "smoothingEnabled": false,
+          "curveStep": 100,
+          "curveDecay": 1200,
+          "vertCurve": [
+            { "t": 0, "v": 2.2 },
+            { "t": 100, "v": 1.6 },
+            { "t": 300, "v": 1.2 },
+            { "t": 600, "v": 1.0 },
+            { "t": 1000, "v": 0.8 }
+          ],
+          "horizCurve": [
+            { "t": 0, "v": 0.4 },
+            { "t": 150, "v": -0.3 },
+            { "t": 350, "v": 0.5 },
+            { "t": 600, "v": 0.2 },
+            { "t": 1000, "v": 0.1 }
+          ]
+        },
+        "viewmodel": {
+          "kickZ": 0.12,
+          "kickPitch": 0.22,
+          "kickYaw": 0.05,
+          "kickRoll": 0.08,
+          "randomPitch": 0.008,
+          "randomYaw": 0.008,
+          "randomRoll": 0.006,
+          "kickTime": 45,
+          "returnTime": 240,
+          "recenterDelay": 450,
+          "adsKickScale": 0.18,
+          "swayAmount": 0.003,
+          "swayRotAmount": 0.004,
+          "bobAmp": 0.014,
+          "fovPunch": 1.4
+        }
+      }
+    )
   };
 }
 
@@ -1569,7 +1638,7 @@ gui.add(presetState, 'preset', PRESET_LABELS)
   .onChange(switchPreset);
 
 const fRecoil = gui.addFolder('Recoil (压枪博弈)');
-fRecoil.add(CONFIG.recoil, 'rpm', 200, 1200, 10).name('射速 (RPM)');
+const rpmController = fRecoil.add(CONFIG.recoil, 'rpm', 0.1, 1200, 0.05).name('射速 (RPM)');
 fRecoil.add(CONFIG.recoil, 'firstShotMult', 1.0, 3.0, 0.05).name('首发射击倍率');
 fRecoil.add(CONFIG.recoil, 'verticalKick', 0.005, 0.06, 0.001).name('垂直后坐力');
 fRecoil.add(CONFIG.recoil, 'verticalRandom', 0.0, 0.02, 0.001).name('垂直随机量');
@@ -1805,6 +1874,17 @@ window.addEventListener('keydown', (e) => {
 // 任意调参控件变化时实时写回当前预设并持久化，下次启动自动恢复
 gui.controllersRecursive().forEach((c) => {
   if (typeof c.property === 'string' && c.property !== 'preset') c.onChange(saveConfig);
+});
+
+// 射速允许用数字框输入，但强制限制在 0.1 ~ 1200
+rpmController.onChange((v) => {
+  const n = Number(v);
+  const clamped = Number.isFinite(n) ? Math.min(1200, Math.max(0.1, n)) : 0.1;
+  if (clamped !== n) {
+    CONFIG.recoil.rpm = clamped;
+    rpmController.updateDisplay();
+  }
+  saveConfig();
 });
 
 /* ---------------- 后坐力曲线编辑器（关键帧） ---------------- */

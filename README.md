@@ -29,7 +29,7 @@ python -m http.server 8000
 | Ctrl / C | 按住下蹲 |
 | ESC | 解锁鼠标，拖动右上角滑块调参 |
 
-点击画面锁定鼠标。手感预设：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，开屏默认 `AR (JE)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
+点击画面锁定鼠标。手感预设：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)` / `SG (DL)`，开屏默认 `AR (JE)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
 
 ## 手感预设
 
