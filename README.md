@@ -1,10 +1,10 @@
 # Target Range · WebGL FPS 手感原型
 
-单文件 WebGL 第一人称射击手感 Demo：Source 风格移动、ADS、注入式后坐力 / 压枪博弈、二阶弹簧枪模、靶场命中反馈、程序化 Web Audio 与实时调参面板。
+单文件 WebGL 第一人称射击手感 Demo：Source 风格移动、ADS、注入式后坐力 / 压枪博弈、二阶弹簧枪模、靶场命中反馈、程序化 Web Audio、实时调参面板与四套手感预设。
 
 - 线上页面：https://sawaumi.github.io/repechage-recoil-experiment/
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment
-- 手感规范：`guidelines/fps.md`
+- 设计规范：`guidelines/design.md`（唯一事实）
 
 ## 本地运行
 
@@ -24,22 +24,29 @@ python -m http.server 8000
 | 输入 | 动作 |
 | :--- | :--- |
 | 鼠标左键 | 按住全自动开火 |
-| 鼠标右键 | 按住开镜（ADS） |
+| 鼠标右键 | 开镜（默认 toggle 切换；可在 Aim 组改为 hold） |
 | W / A / S / D | 移动 |
 | Ctrl / C | 按住下蹲 |
 | ESC | 解锁鼠标，拖动右上角滑块调参 |
 
-点击画面锁定鼠标。所有手感参数都在 `index.html` 顶部的 `DEFAULT_CONFIG`。
+点击画面锁定鼠标。四套手感预设：`AK (CS)` / `AR (COD)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
+
+## 手感预设
+
+1. ESC 解锁鼠标，在面板顶部的「手感预设 (Preset)」下拉切换。
+2. 切换时当前调参会实时保存回原预设，加载目标预设的已保存值。
+3. 本地开发（localhost / 127.0.0.1）下，四个预设与当前选择会写入 localStorage，刷新后恢复；线上 Pages 不持久化，刷新回到出厂预设。
+4. `Reset Preset` 只重置当前预设。
 
 ## 调参
 
 1. ESC 解锁鼠标，拖动右上角面板滑块实时试手感。
 2. 满意后点 **Copy Config JSON**。
-3. 把 JSON 写回 `DEFAULT_CONFIG`（`CONFIG` 会自动从它克隆）。
+3. 把 JSON 写回 `DEFAULT_CONFIG`（AR 预设的出厂值），其余预设可在 `FACTORY_PRESETS` 中调整。
 4. 本地刷新确认，提交并 push。
 5. 线上约 30 秒后自动更新。
 
-面板改动只影响当前会话；不写回 `DEFAULT_CONFIG` 就不会成为默认值。
+面板改动会存进当前预设并实时保存（仅本地开发持久化）；不写回 `DEFAULT_CONFIG` / `FACTORY_PRESETS` 就不会成为线上默认值。
 
 ## 部署
 
@@ -71,7 +78,8 @@ git push -u origin feat/xxx
 
 ```text
 index.html            # 全部 HTML / CSS / JS（唯一需要修改的文件）
-guidelines/fps.md     # 原始需求与手感规范
+guidelines/design.md  # 当前实现设计（唯一事实）
+guidelines/fps.md     # 早期需求文档（历史参考）
 README.md             # 本文件
 AGENTS.md             # 给 AI / 自动化 agent 的项目约束
 handoff.final.md      # 当前阶段交接文档（新会话 / 新设备先读）
@@ -79,7 +87,7 @@ handoff.final.md      # 当前阶段交接文档（新会话 / 新设备先读�
 
 ## 接手已有工作
 
-新会话或新设备先读 `handoff.final.md`：它记录当前状态、环境差异和下一步；需要时再按本文件的运行/部署步骤操作、按 `guidelines/fps.md` 修改手感。
+新会话或新设备先读 `handoff.final.md`：它记录当前状态、环境差异和下一步；需要时再按本文件的运行/部署步骤操作、按 `guidelines/design.md` 修改手感。
 
 ## 注意
 

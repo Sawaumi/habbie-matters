@@ -19,13 +19,16 @@
 
 ## 2. 默认值系统
 
-- `DEFAULT_CONFIG` 是唯一默认值来源；`CONFIG = structuredClone(DEFAULT_CONFIG)` 只是运行时克隆。
-- 调参面板直接读写 `CONFIG`。
+- `DEFAULT_CONFIG` 是 **AR (COD)** 预设的出厂默认值；`FACTORY_PRESETS` 是四个手感预设的出厂值（其余三个以 `DEFAULT_CONFIG` 为底，覆盖各自差异，见 2.3）。
+- `CONFIG = structuredClone(DEFAULT_CONFIG)` 是**当前预设**的运行时配置；渲染、物理、弹道全部直接读写 `CONFIG`。
+- 调参面板顶部有预设下拉：`AK (CS)` / `AR (COD)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。
+- 切换预设：先把当前 `CONFIG` 快照存回原预设，再把目标预设深拷贝进 `CONFIG`，刷新全部控制器、全息外圈距离与曲线编辑器；切换本身也立即保存。
+- 调参面板直接读写 `CONFIG`；任一控件或曲线变化都会实时存回当前预设（内存），本地开发同时写入 `localStorage`。
 - **本地持久化（仅本地开发）**：`localhost` / `127.0.0.1` / `::1` 下，任一控件变化即写入 `localStorage`，下次启动自动恢复。
-- **线上 Pages**：不读取也不写入 `localStorage`，并会清除已有 key；刷新后始终回到上传的 `DEFAULT_CONFIG`。
+- **线上 Pages**：不读取也不写入 `localStorage`，并会清除已有 key；刷新后始终回到上传的 `DEFAULT_CONFIG`（AR）与其余出厂预设。
 - 发布默认值的方式仍然是把 **Copy Config JSON** 的结果写回 `DEFAULT_CONFIG`；本地存储只影响当前浏览器的本地开发会话。
-- **Reset Defaults**：恢复 `DEFAULT_CONFIG` 的默认值；本地开发时同时覆盖写入本地存储。
-- 面板底部按钮：`Reset Defaults`、`Copy Config JSON`（剪贴板失败时回退到 textarea + `execCommand`）。
+- **Reset Preset**：只把**当前预设**恢复为其出厂值；本地开发时同时覆盖写入本地存储。
+- 面板底部按钮：`Reset Preset`、`Copy Config JSON`（剪贴板失败时回退到 textarea + `execCommand`）。
 
 ### 2.1 默认配置
 
@@ -144,18 +147,72 @@
 ### 2.2 本地存储（仅本地开发）
 
 - 启用条件：`location.hostname` 为 `localhost` / `127.0.0.1` / `::1`；其他 host（含 GitHub Pages）直接跳过读写，并清除已有 key。
-- KEY：`repechage.config.v1`。
-- 启动顺序：`CONFIG = structuredClone(DEFAULT_CONFIG)` → 读取存储并合并 → 初始化 GUI / 场景。
-- 合并规则：
+- 主 KEY：`repechage.presets.v1`，内容为：
+
+```json
+{
+  "version": 1,
+  "active": "AR (COD)",
+  "presets": {
+    "AK (CS)": { "...": "完整 CONFIG" },
+    "AR (COD)": { "...": "完整 CONFIG" },
+    "SMG (TTF2)": { "...": "完整 CONFIG" },
+    "SMG (DL)": { "...": "完整 CONFIG" }
+  }
+}
+```
+
+- 旧 KEY `repechage.config.v1`（上一版单配置）仅用于迁移：启动时先按旧规则合并进 `CONFIG`，再把它作为 `AR (COD)` 的初始值；首次保存预设后删除旧 key。
+- 启动顺序：`CONFIG = structuredClone(DEFAULT_CONFIG)` → 读取旧 key 合并 → 建立四个出厂预设并把 `AR (COD)` 设为当前 `CONFIG` → 若存在 `repechage.presets.v1`，逐预设合并并应用其中的 `active`。
+- 合并规则（逐预设）：
   - 只接受 `DEFAULT_CONFIG` 中已存在的键，未知键忽略；
   - 类型必须与默认值一致（number / boolean / string）；
   - number 必须是有限值；
   - `adsMode` 只接受 `hold` / `toggle`；
   - `vertCurve` / `horizCurve` 逐点校验并按新范围钳制；
-  - 解析失败、存储不可用（隐私模式等）时静默回退默认值。
-- 保存时机：本地开发下，所有值控件（滑块 / 复选框 / 下拉）的 `onChange` 立即写入 `JSON.stringify(CONFIG)`；`Reset Defaults` 也会写入。
-- 存储内容为完整 `CONFIG`；之后修改 `DEFAULT_CONFIG` 不会覆盖本地已保存值，除非用户执行 Reset。
-- 线上部署不持久化，因此刷新/重新访问都会使用本次上传的默认参数。
+  - 缺少的预设键回退出厂值；解析失败、存储不可用（隐私模式等）时静默回退。
+- 保存时机：本地开发下，所有值控件（滑块 / 复选框 / 下拉）、曲线拖拽/增删与预设切换都会立即：
+  1. 把当前 `CONFIG` 快照存回 `PRESETS[active]`；
+  2. 写入完整 `{ version, active, presets }`；
+  3. 删除旧 `repechage.config.v1`。
+- `Reset Preset` 也会写入。
+- 线上部署不持久化，因此刷新/重新访问都会使用本次上传的默认参数与出厂预设。
+
+### 2.3 手感预设
+
+- 预设顺序：`AK (CS)`、`AR (COD)`（默认）、`SMG (TTF2)`、`SMG (DL)`。
+- `AR (COD)` 的出厂值就是 2.1 节的 `DEFAULT_CONFIG`；`AK` / `TTF2` / `DL` 在 `DEFAULT_CONFIG` 基础上覆盖下表字段，未列出的字段继承 AR。
+- 下表中的曲线为完整替换（不是叠加）。
+
+**AK (CS)** — 慢射速、强首发、明显后坐，偏 CS 的步法与节奏：
+
+| 模块 | 覆盖值 |
+| :--- | :--- |
+| move | `walkSpeed 5.9`、`crouchSpeed 2.7`、`adsSpeedMult 0.60`、`accel 55`、`friction 12`、`strafeTiltMax 0.018` |
+| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 9`、`adsMode hold`、`holoBulletFollow 1`、`hipBulletFollow 0.9`、`holoRingDist 60` |
+| recoil | `rpm 600`、`firstShotMult 2.10`、`verticalKick 0.013`、`verticalRandom 0.003`、`horizontalRange 0.006`、`horizontalFixed 0.002`、`kickSnappiness 14`、`recoveryDelay 120`、`recoverySpeed 9.5`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled false`、`smoothingThreshold 4`、`smoothingMult 1`、`curveStep 60`、`curveDecay 1800`；`vertCurve [{0,1.90},{180,1.25},{400,1.10},{650,0.90},{1000,0.75}]`；`horizCurve [{0,-0.20},{150,0.60},{320,1.10},{520,0.40},{800,0.15}]` |
+| viewmodel | `kickZ 0.07`、`kickPitch 0.09`、`kickYaw 0.03`、`kickRoll 0.045`、`randomPitch 0.004`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 35`、`returnTime 190`、`recenterDelay 350`、`adsKickScale 0.12`、`swayAmount 0.002`、`swayRotAmount 0.0025`、`bobAmp 0.012`、`fovPunch 0.8` |
+
+**SMG (TTF2)** — 高射速、低单发后坐、高机动，开启跟枪减抖：
+
+| 模块 | 覆盖值 |
+| :--- | :--- |
+| move | `walkSpeed 7.4`、`crouchSpeed 3.6`、`adsSpeedMult 0.75`、`accel 80`、`friction 10`、`strafeTiltMax 0.025` |
+| aim | `hipSensitivity 0.0014`、`hipFov 110`、`adsFov 55`、`adsLerpSpeed 12`、`adsMode hold`、`holoBulletFollow 1`、`hipBulletFollow 1`、`holoRingDist 60` |
+| recoil | `rpm 900`、`firstShotMult 1.30`、`verticalKick 0.005`、`verticalRandom 0.004`、`horizontalRange 0.004`、`horizontalFixed 0.001`、`kickSnappiness 12`、`recoveryDelay 40`、`recoverySpeed 14`、`crouchMult 0.9`、`adsMult 0.95`、`smoothingEnabled true`、`smoothingThreshold 6`、`smoothingMult 0.7`、`curveStep 35`、`curveDecay 2600`；`vertCurve [{0,1.20},{150,0.95},{400,1.00},{700,0.80},{1000,0.70}]`；`horizCurve [{0,-0.20},{120,0.40},{300,0.80},{500,0.30}]` |
+| viewmodel | `kickZ 0.04`、`kickPitch 0.04`、`kickYaw 0.025`、`kickRoll 0.035`、`randomPitch 0.003`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 24`、`returnTime 130`、`recenterDelay 260`、`adsKickScale 0.06`、`swayAmount 0.003`、`swayRotAmount 0.0035`、`bobAmp 0.014`、`fovPunch 0.5` |
+
+**SMG (DL)** — 中高射速、枪模晃动更强，后坐介于 AR 与 TTF2 之间：
+
+| 模块 | 覆盖值 |
+| :--- | :--- |
+| move | `walkSpeed 6.8`、`crouchSpeed 3.3`、`adsSpeedMult 0.70`、`accel 70`、`friction 10.5`、`strafeTiltMax 0.022` |
+| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 11`、`adsMode hold`、`holoBulletFollow 1`、`hipBulletFollow 1`、`holoRingDist 60` |
+| recoil | `rpm 820`、`firstShotMult 1.50`、`verticalKick 0.007`、`verticalRandom 0.005`、`horizontalRange 0.005`、`horizontalFixed -0.002`、`kickSnappiness 10`、`recoveryDelay 60`、`recoverySpeed 12`、`crouchMult 0.9`、`adsMult 1.0`、`smoothingEnabled false`、`smoothingThreshold 4`、`smoothingMult 1`、`curveStep 45`、`curveDecay 2200`；曲线继承 AR |
+| viewmodel | `kickZ 0.06`、`kickPitch 0.055`、`kickYaw 0.03`、`kickRoll 0.045`、`randomPitch 0.004`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 28`、`returnTime 150`、`recenterDelay 300`、`adsKickScale 0.10`、`swayAmount 0.0026`、`swayRotAmount 0.0032`、`bobAmp 0.012`、`fovPunch 0.65` |
+
+- 切换预设会保留每个预设各自的调参（内存 + 本地存储）；`Reset Preset` 只重置当前预设。
+- 线上不持久化，切换仅对当前会话有效。
 
 ---
 
@@ -418,7 +475,16 @@ raycaster.setFromCamera(rayTarget, camera)
 
 `new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 })`；`maxHeight: 100vh`、纵向滚动；对 `pointerdown / mousedown / click / contextmenu / wheel` 阻止冒泡（**不拦截 mouseup**，否则滑块会黏住）。
 
-四个文件夹，共 **43 个滑块 + 1 个复选框 + 1 个下拉 + 1 个曲线编辑器**：
+四个文件夹，共 **43 个滑块 + 1 个复选框 + 2 个下拉 + 1 个曲线编辑器**：
+
+### 预设（顶部，文件夹外）
+
+| 参数 | 名称 | 取值 |
+| :--- | :--- | :--- |
+| `preset` | 手感预设 (Preset) | `AK (CS)` / `AR (COD)` / `SMG (TTF2)` / `SMG (DL)` |
+
+- 下拉切换立即保存当前预设并加载目标预设（见 2.3）。
+- `Reset Preset` 恢复当前预设的出厂值；`Copy Config JSON` 复制当前预设的 `CONFIG`。
 
 ### Recoil（默认展开）
 
@@ -510,7 +576,7 @@ raycaster.setFromCamera(rayTarget, camera)
 推送前逐项确认，并更新本文件：
 
 1. 行为 / 参数 / 默认值是否与第 2.1 节一致；
-2. 面板滑块数量与范围是否与第 13 节一致（当前 43 滑块 + 1 复选框 + 1 下拉 + 曲线编辑器）；
+2. 面板滑块数量与范围是否与第 13 节一致（当前 43 滑块 + 1 复选框 + 2 下拉 + 曲线编辑器），四个预设是否与 2.3 节一致；
 3. 新增或删除的交互、HUD、场景元素是否写入对应章节；
-4. 本地存储的 key、合并规则与保存时机是否与第 2.2 节一致；
-5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、交互符合本文件）。
+4. 预设列表、localStorage key、迁移/合并规则与保存时机是否与第 2.2 / 2.3 节一致；
+5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、预设可切换、交互符合本文件）。
