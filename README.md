@@ -1,6 +1,6 @@
 # Target Range · WebGL FPS 手感原型
 
-单文件 WebGL 第一人称射击手感 Demo：Source 风格移动、ADS、注入式后坐力 / 压枪博弈、二阶弹簧枪模、靶场命中反馈、程序化 Web Audio、实时调参面板与四套手感预设。
+单文件 WebGL 第一人称射击手感 Demo：Source 风格移动、ADS、注入式后坐力 / 压枪博弈、二阶弹簧枪模、靶场命中反馈、程序化 Web Audio、实时调参面板与五套手感预设。
 
 - 线上页面：https://sawaumi.github.io/repechage-recoil-experiment/
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment
@@ -29,13 +29,13 @@ python -m http.server 8000
 | Ctrl / C | 按住下蹲 |
 | ESC | 解锁鼠标，拖动右上角滑块调参 |
 
-点击画面锁定鼠标。四套手感预设：`AK (CS)` / `AR (COD)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
+点击画面锁定鼠标。手感预设：`AK (CS)` / `AR (COD)` / `AR (JE)` / `SMG (TTF2)` / `SMG (DL)`，默认 `AR (COD)`。武器默认值在 `index.html` 顶部的 `DEFAULT_CONFIG` 与 `FACTORY_PRESETS`。
 
 ## 手感预设
 
 1. ESC 解锁鼠标，在面板顶部的「手感预设 (Preset)」下拉切换。
 2. 切换时当前调参会实时保存回原预设，加载目标预设的已保存值。
-3. 本地开发（localhost / 127.0.0.1）下，四个预设与当前选择会写入 localStorage，刷新后恢复；线上 Pages 不持久化，刷新回到出厂预设。
+3. 本地开发（localhost / 127.0.0.1）下，五个预设与当前选择会写入 localStorage，刷新后恢复；线上 Pages 不持久化，刷新回到出厂预设。
 4. `Reset Preset` 只重置当前预设。
 
 ## 调参

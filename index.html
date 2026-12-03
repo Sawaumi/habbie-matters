@@ -243,7 +243,7 @@ const DEFAULT_CONFIG = {
   }
 };
 /* ---------------- 手感预设 ---------------- */
-const PRESET_LABELS = ['AK (CS)', 'AR (COD)', 'SMG (TTF2)', 'SMG (DL)'];
+const PRESET_LABELS = ['AK (CS)', 'AR (COD)', 'AR (JE)', 'SMG (TTF2)', 'SMG (DL)'];
 const DEFAULT_PRESET = 'AR (COD)';
 const PRESET_STORAGE_KEY = 'repechage.presets.v1';
 
@@ -328,6 +328,9 @@ function buildFactoryPresets() {
 
     // 当前调好的 AR 手感：出厂默认即 AR
     'AR (COD)': structuredClone(DEFAULT_CONFIG),
+
+    // JE 的 AR：暂时复制 COD 数据，后续独立调校
+    'AR (JE)': structuredClone(DEFAULT_CONFIG),
 
     // Titanfall 2 风格：高射速、低单发后坐、高机动
     'SMG (TTF2)': make({
