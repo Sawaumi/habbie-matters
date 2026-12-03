@@ -55,75 +55,83 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "hipFov": 105,
     "adsFov": 45,
     "adsLerpSpeed": 10,
-    "adsMode": "hold",
+    "adsMode": "toggle",
     "holoBulletFollow": 1,
     "hipBulletFollow": 1,
     "holoRingDist": 60
   },
   "recoil": {
-    "rpm": 840,
+    "rpm": 850,
     "fireMode": "auto",
     "firstShotMult": 1.85,
     "verticalKick": 0.008,
     "verticalRandom": 0.004,
     "horizontalRange": 0.002,
-    "horizontalFixed": -0.007,
+    "horizontalFixed": -0.004,
     "kickSnappiness": 9,
-    "recoveryDelay": 50,
+    "recoveryDelay": 140,
     "recoverySpeed": 11.5,
     "crouchMult": 1,
     "adsMult": 1,
     "smoothingEnabled": false,
     "smoothingThreshold": 4,
     "smoothingMult": 1,
-    "curveStep": 40,
+    "curveStep": 30,
     "curveDecay": 2000,
     "vertCurve": [
       {
         "t": 0,
-        "v": 1.858629
+        "v": 1.8586291297007416
       },
       {
-        "t": 241.504876,
-        "v": 1.308168
+        "t": 621.9660161420015,
+        "v": 0.39291330111228806
       },
       {
-        "t": 441.747581,
-        "v": 1.6641
+        "t": 785.4975589411198,
+        "v": 1.0539302502648304
       },
       {
-        "t": 601.941746,
-        "v": 0.748846
-      },
-      {
-        "t": 785.497559,
-        "v": 1.05393
-      },
-      {
-        "t": 999.089778,
-        "v": 0.697998
+        "t": 999.0897781073149,
+        "v": 0.697998046875
       }
     ],
     "horizCurve": [
       {
         "t": 0,
-        "v": -0.293527
+        "v": -0.2935273768538136
       },
       {
-        "t": 99.17771188836348,
-        "v": 0.2974563857256354
+        "t": 87.98546822651358,
+        "v": -0.0901375463453391
       },
       {
-        "t": 181.41455399362664,
-        "v": 1.6194902840307204
+        "t": 131.37138774464697,
+        "v": 1.4861336400953389
       },
       {
-        "t": 358.313121,
-        "v": 0.520032
+        "t": 238.16749732774457,
+        "v": 1.3335912672139831
       },
       {
-        "t": 518.507285,
-        "v": 0.1641
+        "t": 251.51701102563177,
+        "v": 0.011557368908898358
+      },
+      {
+        "t": 331.61409321295497,
+        "v": -0.0901375463453391
+      },
+      {
+        "t": 358.3131206087293,
+        "v": -1.2596290717690675
+      },
+      {
+        "t": 438.41020279605254,
+        "v": -1.3613239870233045
+      },
+      {
+        "t": 455.09709491841147,
+        "v": -0.19183246159957656
       }
     ]
   },
@@ -191,55 +199,52 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
 
 ### 2.3 手感预设
 
-- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`（开屏默认）、`SMG (TTF2)`、`SMG (DL)`、`SG (DL)`。
+- 预设顺序：`AK (CS)`、`AR (COD)`、`AR (JE)`、`SMG (TTF2)`、`SMG (DL)`、`SG (DL)`；开屏默认 `AR (JE)`。
 - `AR (COD)` 的出厂值就是 2.1 节的 `DEFAULT_CONFIG`；其余预设以它为底，覆盖下表字段，未列出的字段继承 AR。
-- `AR (JE)` 已独立调校（低移速 / 大 FOV / 低腰射跟随），不再复制 COD。
+- `AR (JE)` 为独立调校的 AR 变体，不再复制 COD。
 - 下表中的曲线为完整替换（不是叠加）。
 
 **AK (CS)** — 慢射速、强首发、明显后坐，偏 CS 的步法与节奏：
 
 | 模块 | 覆盖值 |
 | :--- | :--- |
-| move | `walkSpeed 5.9`、`crouchSpeed 2.7`、`adsSpeedMult 0.6`、`accel 55`、`friction 12`、`strafeTiltMax 0.018` |
-| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 15`、`adsMode toggle`、`hipBulletFollow 0.9` |
+| move | `walkSpeed 5.9`、`crouchSpeed 2.7`、`adsSpeedMult 0.6`、`accel 55`、`friction 12`、`standHeight 1.8`、`strafeTiltMax 0.018` |
+| aim | `hipSensitivity 0.001`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 9`、`adsMode hold`、`hipBulletFollow 0.9` |
 | recoil | `rpm 600`、`firstShotMult 2.1`、`verticalKick 0.013`、`verticalRandom 0.003`、`horizontalRange 0.006`、`horizontalFixed 0.002`、`kickSnappiness 14`、`recoveryDelay 120`、`recoverySpeed 9.5`、`crouchMult 0.8`、`adsMult 0.9`、`curveStep 60`、`curveDecay 1800`、`vertCurve [{0,1.9},{180,1.25},{400,1.1},{650,0.9},{1000,0.75}]`、`horizCurve [{0,-0.2},{150,0.6},{320,1.1},{520,0.4},{800,0.15}]` |
 | viewmodel | `kickZ 0.07`、`kickPitch 0.09`、`kickYaw 0.03`、`kickRoll 0.045`、`randomPitch 0.004`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 35`、`returnTime 190`、`recenterDelay 350`、`adsKickScale 0.12`、`swayAmount 0.002`、`swayRotAmount 0.0025`、`bobAmp 0.012`、`fovPunch 0.8` |
 
-**AR (JE)** — 低移速、大 FOV、低腰射跟随的 AR 变体：
+**AR (JE)** — 独立调校的 AR 变体：
 
 | 模块 | 覆盖值 |
 | :--- | :--- |
-| move | `walkSpeed 4.5`、`crouchSpeed 2.2`、`adsSpeedMult 0.4`、`friction 13`、`strafeTiltMax 0.024` |
-| aim | `hipFov 90`、`adsFov 68`、`adsLerpSpeed 7`、`adsMode toggle`、`hipBulletFollow 0.15` |
-| recoil | `rpm 650`、`firstShotMult 1`、`recoveryDelay 100`、`recoverySpeed 7.5`、`curveStep 50`、`vertCurve [{0.6577341180098684,1.9322033898305084},{69.73668148643092,1.1186440677966103},{181.5787867495888,2.084745762711864},{441.747581,1.6641},{601.941746,0.748846},{785.497559,1.05393},{990.6250803094161,1.2322035967293432}]`、`horizCurve [{0,-0.293527},{178.094686,0.265795},{304.915066,1.486134},{358.313121,0.520032},{467.59876451994245,-0.1152540303893006},{628.7829750462582,0.34237308825476687},{849.1777118883634,-0.1152540303893006},{984.046132940995,0.1898307153734109}]` |
-| viewmodel | `kickZ 0.04`、`kickPitch 0.04`、`kickYaw 0.01`、`kickRoll 0.01`、`randomPitch 0.005`、`randomYaw 0.005`、`randomRoll 0.007`、`returnTime 140`、`recenterDelay 50`、`adsKickScale 0.06`、`bobAmp 0.007`、`fovPunch 1` |
+| recoil | `rpm 600`、`verticalKick 0.011`、`horizontalFixed -0.012`、`recoveryDelay 100`、`curveStep 50`、`vertCurve [{0,1.858629},{241.504876,1.308168},{441.747581,1.6641},{601.941746,0.748846},{785.497559,1.05393},{999.089778,0.697998}]`、`horizCurve [{0,-0.293527},{178.094686,0.265795},{304.915066,1.486134},{358.313121,0.520032},{518.507285,0.1641}]` |
 
 **SMG (TTF2)** — 高射速、低单发后坐、高机动，开启跟枪减抖：
 
 | 模块 | 覆盖值 |
 | :--- | :--- |
-| move | `walkSpeed 7.4`、`crouchSpeed 3.6`、`adsSpeedMult 0.75`、`accel 80`、`friction 10`、`strafeTiltMax 0.025` |
-| aim | `hipSensitivity 0.0014`、`hipFov 110`、`adsFov 55`、`adsLerpSpeed 12` |
-| recoil | `rpm 900`、`firstShotMult 1.3`、`verticalKick 0.005`、`horizontalRange 0.004`、`horizontalFixed 0.001`、`kickSnappiness 12`、`recoveryDelay 40`、`recoverySpeed 14`、`crouchMult 0.9`、`adsMult 0.95`、`smoothingEnabled true`、`smoothingThreshold 6`、`smoothingMult 0.7`、`curveStep 35`、`curveDecay 2600`、`vertCurve [{0,1.2},{150,0.95},{400,1},{700,0.8},{1000,0.7}]`、`horizCurve [{0,-0.2},{120,0.4},{300,0.8},{500,0.3}]` |
+| move | `walkSpeed 9`、`crouchSpeed 3.6`、`adsSpeedMult 0.75`、`accel 80`、`friction 10`、`strafeTiltMax 0.025` |
+| aim | `hipSensitivity 0.0014`、`hipFov 110`、`adsFov 56`、`adsLerpSpeed 13`、`adsMode hold` |
+| recoil | `rpm 1080`、`firstShotMult 1.3`、`verticalKick 0.011`、`verticalRandom 0`、`horizontalRange 0.003`、`horizontalFixed 0.002`、`kickSnappiness 12`、`recoveryDelay 60`、`recoverySpeed 14`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled true`、`smoothingThreshold 11`、`smoothingMult 0.7`、`curveStep 35`、`curveDecay 2600`、`vertCurve [{0,1.2},{121.35925247123157,1.4098624536546611},{400,1},{700,0.8},{1000,0.7}]`、`horizCurve [{0,-0.2},{84.64808980204177,0.3166421146716103},{300,0.8},{500,0.3}]` |
 | viewmodel | `kickZ 0.04`、`kickPitch 0.04`、`kickYaw 0.025`、`kickRoll 0.035`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 24`、`returnTime 130`、`recenterDelay 260`、`adsKickScale 0.06`、`swayAmount 0.003`、`swayRotAmount 0.0035`、`bobAmp 0.014`、`fovPunch 0.5` |
 
-**SMG (DL)** — 中高射速、枪模晃动更强，后坐介于 AR 与 TTF2 之间：
+**SMG (DL)** — 中高射速、枪模晃动更强：
 
 | 模块 | 覆盖值 |
 | :--- | :--- |
-| move | `walkSpeed 6.8`、`crouchSpeed 3.3`、`adsSpeedMult 0.7`、`accel 70`、`friction 10.5`、`strafeTiltMax 0.022` |
-| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 50`、`adsLerpSpeed 11` |
-| recoil | `rpm 820`、`firstShotMult 1.5`、`verticalKick 0.007`、`verticalRandom 0.005`、`horizontalRange 0.005`、`horizontalFixed -0.002`、`kickSnappiness 10`、`recoveryDelay 60`、`recoverySpeed 12`、`crouchMult 0.9`、`curveStep 45`、`curveDecay 2200`、`horizCurve [{0,-0.293527},{178.094686,0.265795},{304.915066,1.486134},{358.313121,0.520032},{518.507285,0.1641}]` |
+| move | `walkSpeed 7`、`crouchSpeed 3.4`、`adsSpeedMult 1`、`accel 95`、`friction 10.5`、`standHeight 1.68` |
+| aim | `hipSensitivity 0.0012`、`hipFov 90`、`adsFov 60`、`adsLerpSpeed 11`、`adsMode hold`、`hipBulletFollow 0.15` |
+| recoil | `rpm 570`、`firstShotMult 1`、`verticalKick 0.007`、`verticalRandom 0.002`、`horizontalRange 0.003`、`horizontalFixed 0`、`kickSnappiness 8`、`recoverySpeed 15`、`crouchMult 0.9`、`curveStep 45`、`curveDecay 2200`、`vertCurve [{785.497559,1.05393}]`、`horizCurve [{518.507285,0.1641}]` |
 | viewmodel | `kickZ 0.06`、`kickPitch 0.055`、`kickYaw 0.03`、`kickRoll 0.045`、`randomPitch 0.004`、`randomYaw 0.004`、`randomRoll 0.003`、`kickTime 28`、`returnTime 150`、`adsKickScale 0.1`、`swayAmount 0.0026`、`swayRotAmount 0.0032`、`bobAmp 0.012`、`fovPunch 0.65` |
 
-**SG (DL)** — 低射速、重单发后坐、强枪模冲击的霰弹枪初值（`rpm` 下限 0.1，当前 240）：
+**SG (DL)** — 低射速、重单发后坐、强枪模冲击的霰弹枪：
 
 | 模块 | 覆盖值 |
 | :--- | :--- |
-| move | `walkSpeed 6.4`、`crouchSpeed 3.1`、`adsSpeedMult 0.65`、`accel 60`、`friction 11`、`strafeTiltMax 0.024` |
-| aim | `hipSensitivity 0.0012`、`hipFov 100`、`adsFov 52`、`adsLerpSpeed 10`、`adsMode hold` |
-| recoil | `rpm 240`、`fireMode semi`、`firstShotMult 2.4`、`verticalKick 0.03`、`verticalRandom 0.008`、`horizontalRange 0.015`、`horizontalFixed 0`、`kickSnappiness 18`、`recoveryDelay 250`、`recoverySpeed 7`、`crouchMult 0.8`、`adsMult 0.9`、`smoothingEnabled false`、`curveStep 100`、`curveDecay 1200`、`vertCurve [{0,2.2},{100,1.6},{300,1.2},{600,1},{1000,0.8}]`、`horizCurve [{0,0.4},{150,-0.3},{350,0.5},{600,0.2},{1000,0.1}]` |
-| viewmodel | `kickZ 0.12`、`kickPitch 0.22`、`kickYaw 0.05`、`kickRoll 0.08`、`randomPitch 0.008`、`randomYaw 0.008`、`randomRoll 0.006`、`kickTime 45`、`returnTime 240`、`recenterDelay 450`、`adsKickScale 0.18`、`swayAmount 0.003`、`swayRotAmount 0.004`、`bobAmp 0.014`、`fovPunch 1.4` |
+| move | `walkSpeed 6`、`crouchSpeed 2.4`、`accel 60`、`standHeight 2.2`、`strafeTiltMax 0.024` |
+| aim | `hipSensitivity 0.0012`、`hipFov 90`、`adsFov 75`、`adsLerpSpeed 30`、`adsMode hold` |
+| recoil | `rpm 95.4`、`firstShotMult 1`、`verticalKick 0.06`、`verticalRandom 0.01`、`horizontalRange 0.04`、`horizontalFixed 0`、`kickSnappiness 52`、`recoveryDelay 320`、`recoverySpeed 4`、`curveStep 100`、`curveDecay 1200`、`vertCurve [{0,2.2},{100,1.6},{300,1.2},{600,1},{1000,0.8}]`、`horizCurve [{0,0.4},{150,-0.3},{350,0.5},{600,0.2},{1000,0.1}]` |
+| viewmodel | `kickPitch 0.16`、`kickYaw 0.06`、`kickRoll 0.1`、`randomPitch 0.001`、`randomYaw 0.001`、`randomRoll 0.001`、`returnTime 260`、`adsKickScale 0.05`、`swayAmount 0.003`、`swayRotAmount 0.0004`、`bobAmp 0.023`、`fovPunch 1.7` |
 
 - 切换预设会保留每个预设各自的调参（内存 + 本地存储）；`Reset Preset` 只重置当前预设。
 - 线上不持久化，切换仅对当前会话有效。

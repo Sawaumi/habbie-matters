@@ -238,43 +238,45 @@ const DEFAULT_CONFIG = {
     hipFov: 105,
     adsFov: 45,
     adsLerpSpeed: 10.0,      // 开镜速度
-    adsMode: 'hold',         // 开镜模式：hold = 按住右键，toggle = 按一下切换
+    adsMode: 'toggle',       // 开镜模式：hold = 按住右键，toggle = 按一下切换
     holoBulletFollow: 1.0,   // 开镜时子弹跟随全息瞄点的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
     hipBulletFollow: 1.0,    // 腰射时子弹跟随枪体指向的权重 (0 = 纯屏幕中心, 1 = 100% 跟随)
     holoRingDist: 60         // 全息外圈成像距离 (m)，调整时按比例缩放保持视觉大小
   },
   recoil: {
-    rpm: 840,                // 射速 (发/分钟)
+    rpm: 850,                // 射速 (发/分钟)
     fireMode: 'auto',        // 开火模式：auto = 按住连发，semi = 每次点击一发
     firstShotMult: 1.85,     // 首发射击后坐力倍率
     verticalKick: 0.008,     // 单发垂直上跳 (rad)
     verticalRandom: 0.004,   // 垂直随机量 (rad，叠加在 verticalKick 上)
     horizontalRange: 0.002,  // 单发水平随机偏移幅度 (rad)
-    horizontalFixed: -0.007, // 固定水平后坐 (rad，带符号)
+    horizontalFixed: -0.004, // 固定水平后坐 (rad，带符号)
     kickSnappiness: 9.0,     // 后坐力注入速度（越大越脆）
-    recoveryDelay: 50,       // 停火后开始回正的延迟 (ms)
+    recoveryDelay: 140,      // 停火后开始回正的延迟 (ms)
     recoverySpeed: 11.5,     // 自动回正速度
     crouchMult: 1.0,         // 下蹲后坐力倍率
     adsMult: 1.0,            // 开镜后坐力倍率
     smoothingEnabled: false, // 跟枪减抖总开关（false = 关闭机制）
     smoothingThreshold: 4.0, // 鼠标横向移动 px/帧 超过此值时触发跟枪减抖
     smoothingMult: 1.0,      // 触发跟枪减抖时的水平后坐力倍率
-    curveStep: 40,           // 每次开火增加的开火时间 (ms)
+    curveStep: 30,           // 每次开火增加的开火时间 (ms)
     curveDecay: 2000,        // 不开火时每秒减少的开火时间 (ms/s)
     vertCurve: [             // 垂直后坐倍率曲线（开火时间 ms → 倍率，标准值 ±1）
-      { t: 0, v: 1.858629 },
-      { t: 241.504876, v: 1.308168 },
-      { t: 441.747581, v: 1.664100 },
-      { t: 601.941746, v: 0.748846 },
-      { t: 785.497559, v: 1.053930 },
-      { t: 999.089778, v: 0.697998 }
+      { t: 0, v: 1.8586291297007416 },
+      { t: 621.9660161420015, v: 0.39291330111228806 },
+      { t: 785.4975589411198, v: 1.0539302502648304 },
+      { t: 999.0897781073149, v: 0.697998046875 }
     ],
     horizCurve: [            // 水平后坐倍率曲线
-      { t: 0, v: -0.293527 },
-      { t: 99.17771188836348, v: 0.2974563857256354 },
-      { t: 181.41455399362664, v: 1.6194902840307204 },
-      { t: 358.313121, v: 0.520032 },
-      { t: 518.507285, v: 0.164100 }
+      { t: 0, v: -0.2935273768538136 },
+      { t: 87.98546822651358, v: -0.0901375463453391 },
+      { t: 131.37138774464697, v: 1.4861336400953389 },
+      { t: 238.16749732774457, v: 1.3335912672139831 },
+      { t: 251.51701102563177, v: 0.011557368908898358 },
+      { t: 331.61409321295497, v: -0.0901375463453391 },
+      { t: 358.3131206087293, v: -1.2596290717690675 },
+      { t: 438.41020279605254, v: -1.3613239870233045 },
+      { t: 455.09709491841147, v: -0.19183246159957656 }
     ]
   },
   viewmodel: {
@@ -324,14 +326,15 @@ function buildFactoryPresets() {
           "adsSpeedMult": 0.6,
           "accel": 55,
           "friction": 12,
+          "standHeight": 1.8,
           "strafeTiltMax": 0.018
         },
         "aim": {
-          "hipSensitivity": 0.0012,
+          "hipSensitivity": 0.001,
           "hipFov": 100,
           "adsFov": 50,
-          "adsLerpSpeed": 15,
-          "adsMode": "toggle",
+          "adsLerpSpeed": 9,
+          "adsMode": "hold",
           "hipBulletFollow": 0.9
         },
         "recoil": {
@@ -415,38 +418,20 @@ function buildFactoryPresets() {
     // AR (JE): overrides relative to AR (COD)
     'AR (JE)': make(
       {
-        "move": {
-          "walkSpeed": 4.5,
-          "crouchSpeed": 2.2,
-          "adsSpeedMult": 0.4,
-          "friction": 13,
-          "strafeTiltMax": 0.024
-        },
-        "aim": {
-          "hipFov": 90,
-          "adsFov": 68,
-          "adsLerpSpeed": 7,
-          "adsMode": "toggle",
-          "hipBulletFollow": 0.15
-        },
         "recoil": {
-          "rpm": 650,
-          "firstShotMult": 1,
+          "rpm": 600,
+          "verticalKick": 0.011,
+          "horizontalFixed": -0.012,
           "recoveryDelay": 100,
-          "recoverySpeed": 7.5,
           "curveStep": 50,
           "vertCurve": [
             {
-              "t": 0.6577341180098684,
-              "v": 1.9322033898305084
+              "t": 0,
+              "v": 1.858629
             },
             {
-              "t": 69.73668148643092,
-              "v": 1.1186440677966103
-            },
-            {
-              "t": 181.5787867495888,
-              "v": 2.084745762711864
+              "t": 241.504876,
+              "v": 1.308168
             },
             {
               "t": 441.747581,
@@ -461,8 +446,8 @@ function buildFactoryPresets() {
               "v": 1.05393
             },
             {
-              "t": 990.6250803094161,
-              "v": 1.2322035967293432
+              "t": 999.089778,
+              "v": 0.697998
             }
           ],
           "horizCurve": [
@@ -483,36 +468,10 @@ function buildFactoryPresets() {
               "v": 0.520032
             },
             {
-              "t": 467.59876451994245,
-              "v": -0.1152540303893006
-            },
-            {
-              "t": 628.7829750462582,
-              "v": 0.34237308825476687
-            },
-            {
-              "t": 849.1777118883634,
-              "v": -0.1152540303893006
-            },
-            {
-              "t": 984.046132940995,
-              "v": 0.1898307153734109
+              "t": 518.507285,
+              "v": 0.1641
             }
           ]
-        },
-        "viewmodel": {
-          "kickZ": 0.04,
-          "kickPitch": 0.04,
-          "kickYaw": 0.01,
-          "kickRoll": 0.01,
-          "randomPitch": 0.005,
-          "randomYaw": 0.005,
-          "randomRoll": 0.007,
-          "returnTime": 140,
-          "recenterDelay": 50,
-          "adsKickScale": 0.06,
-          "bobAmp": 0.007,
-          "fovPunch": 1
         }
       }
     ),
@@ -520,7 +479,7 @@ function buildFactoryPresets() {
     'SMG (TTF2)': make(
       {
         "move": {
-          "walkSpeed": 7.4,
+          "walkSpeed": 9,
           "crouchSpeed": 3.6,
           "adsSpeedMult": 0.75,
           "accel": 80,
@@ -530,22 +489,24 @@ function buildFactoryPresets() {
         "aim": {
           "hipSensitivity": 0.0014,
           "hipFov": 110,
-          "adsFov": 55,
-          "adsLerpSpeed": 12
+          "adsFov": 56,
+          "adsLerpSpeed": 13,
+          "adsMode": "hold"
         },
         "recoil": {
-          "rpm": 900,
+          "rpm": 1080,
           "firstShotMult": 1.3,
-          "verticalKick": 0.005,
-          "horizontalRange": 0.004,
-          "horizontalFixed": 0.001,
+          "verticalKick": 0.011,
+          "verticalRandom": 0,
+          "horizontalRange": 0.003,
+          "horizontalFixed": 0.002,
           "kickSnappiness": 12,
-          "recoveryDelay": 40,
+          "recoveryDelay": 60,
           "recoverySpeed": 14,
-          "crouchMult": 0.9,
-          "adsMult": 0.95,
+          "crouchMult": 0.8,
+          "adsMult": 0.9,
           "smoothingEnabled": true,
-          "smoothingThreshold": 6,
+          "smoothingThreshold": 11,
           "smoothingMult": 0.7,
           "curveStep": 35,
           "curveDecay": 2600,
@@ -555,8 +516,8 @@ function buildFactoryPresets() {
               "v": 1.2
             },
             {
-              "t": 150,
-              "v": 0.95
+              "t": 121.35925247123157,
+              "v": 1.4098624536546611
             },
             {
               "t": 400,
@@ -577,8 +538,8 @@ function buildFactoryPresets() {
               "v": -0.2
             },
             {
-              "t": 120,
-              "v": 0.4
+              "t": 84.64808980204177,
+              "v": 0.3166421146716103
             },
             {
               "t": 300,
@@ -612,49 +573,40 @@ function buildFactoryPresets() {
     'SMG (DL)': make(
       {
         "move": {
-          "walkSpeed": 6.8,
-          "crouchSpeed": 3.3,
-          "adsSpeedMult": 0.7,
-          "accel": 70,
+          "walkSpeed": 7,
+          "crouchSpeed": 3.4,
+          "adsSpeedMult": 1,
+          "accel": 95,
           "friction": 10.5,
-          "strafeTiltMax": 0.022
+          "standHeight": 1.68
         },
         "aim": {
           "hipSensitivity": 0.0012,
-          "hipFov": 100,
-          "adsFov": 50,
-          "adsLerpSpeed": 11
+          "hipFov": 90,
+          "adsFov": 60,
+          "adsLerpSpeed": 11,
+          "adsMode": "hold",
+          "hipBulletFollow": 0.15
         },
         "recoil": {
-          "rpm": 820,
-          "firstShotMult": 1.5,
+          "rpm": 570,
+          "firstShotMult": 1,
           "verticalKick": 0.007,
-          "verticalRandom": 0.005,
-          "horizontalRange": 0.005,
-          "horizontalFixed": -0.002,
-          "kickSnappiness": 10,
-          "recoveryDelay": 60,
-          "recoverySpeed": 12,
+          "verticalRandom": 0.002,
+          "horizontalRange": 0.003,
+          "horizontalFixed": 0,
+          "kickSnappiness": 8,
+          "recoverySpeed": 15,
           "crouchMult": 0.9,
           "curveStep": 45,
           "curveDecay": 2200,
+          "vertCurve": [
+            {
+              "t": 785.497559,
+              "v": 1.05393
+            }
+          ],
           "horizCurve": [
-            {
-              "t": 0,
-              "v": -0.293527
-            },
-            {
-              "t": 178.094686,
-              "v": 0.265795
-            },
-            {
-              "t": 304.915066,
-              "v": 1.486134
-            },
-            {
-              "t": 358.313121,
-              "v": 0.520032
-            },
             {
               "t": 518.507285,
               "v": 0.1641
@@ -679,78 +631,98 @@ function buildFactoryPresets() {
         }
       }
     ),
-    // AR (COD) factory = DEFAULT_CONFIG
-    'AR (COD)': structuredClone(DEFAULT_CONFIG),
-    // SG (DL): low rate, heavy per-shot kick, wide horizontal sway
+    // SG (DL): overrides relative to AR (COD)
     'SG (DL)': make(
       {
         "move": {
-          "walkSpeed": 6.4,
-          "crouchSpeed": 3.1,
-          "adsSpeedMult": 0.65,
+          "walkSpeed": 6,
+          "crouchSpeed": 2.4,
           "accel": 60,
-          "friction": 11,
+          "standHeight": 2.2,
           "strafeTiltMax": 0.024
         },
         "aim": {
           "hipSensitivity": 0.0012,
-          "hipFov": 100,
-          "adsFov": 52,
-          "adsLerpSpeed": 10,
-          "adsMode": "hold",
-          "holoBulletFollow": 1,
-          "hipBulletFollow": 1
+          "hipFov": 90,
+          "adsFov": 75,
+          "adsLerpSpeed": 30,
+          "adsMode": "hold"
         },
         "recoil": {
-          "rpm": 240,
-          "fireMode": "semi",
-          "firstShotMult": 2.4,
-          "verticalKick": 0.03,
-          "verticalRandom": 0.008,
-          "horizontalRange": 0.015,
+          "rpm": 95.4,
+          "firstShotMult": 1,
+          "verticalKick": 0.06,
+          "verticalRandom": 0.01,
+          "horizontalRange": 0.04,
           "horizontalFixed": 0,
-          "kickSnappiness": 18,
-          "recoveryDelay": 250,
-          "recoverySpeed": 7,
-          "crouchMult": 0.8,
-          "adsMult": 0.9,
-          "smoothingEnabled": false,
+          "kickSnappiness": 52,
+          "recoveryDelay": 320,
+          "recoverySpeed": 4,
           "curveStep": 100,
           "curveDecay": 1200,
           "vertCurve": [
-            { "t": 0, "v": 2.2 },
-            { "t": 100, "v": 1.6 },
-            { "t": 300, "v": 1.2 },
-            { "t": 600, "v": 1.0 },
-            { "t": 1000, "v": 0.8 }
+            {
+              "t": 0,
+              "v": 2.2
+            },
+            {
+              "t": 100,
+              "v": 1.6
+            },
+            {
+              "t": 300,
+              "v": 1.2
+            },
+            {
+              "t": 600,
+              "v": 1
+            },
+            {
+              "t": 1000,
+              "v": 0.8
+            }
           ],
           "horizCurve": [
-            { "t": 0, "v": 0.4 },
-            { "t": 150, "v": -0.3 },
-            { "t": 350, "v": 0.5 },
-            { "t": 600, "v": 0.2 },
-            { "t": 1000, "v": 0.1 }
+            {
+              "t": 0,
+              "v": 0.4
+            },
+            {
+              "t": 150,
+              "v": -0.3
+            },
+            {
+              "t": 350,
+              "v": 0.5
+            },
+            {
+              "t": 600,
+              "v": 0.2
+            },
+            {
+              "t": 1000,
+              "v": 0.1
+            }
           ]
         },
         "viewmodel": {
-          "kickZ": 0.12,
-          "kickPitch": 0.22,
-          "kickYaw": 0.05,
-          "kickRoll": 0.08,
-          "randomPitch": 0.008,
-          "randomYaw": 0.008,
-          "randomRoll": 0.006,
-          "kickTime": 45,
-          "returnTime": 240,
-          "recenterDelay": 450,
-          "adsKickScale": 0.18,
+          "kickPitch": 0.16,
+          "kickYaw": 0.06,
+          "kickRoll": 0.1,
+          "randomPitch": 0.001,
+          "randomYaw": 0.001,
+          "randomRoll": 0.001,
+          "returnTime": 260,
+          "adsKickScale": 0.05,
           "swayAmount": 0.003,
-          "swayRotAmount": 0.004,
-          "bobAmp": 0.014,
-          "fovPunch": 1.4
+          "swayRotAmount": 0.0004,
+          "bobAmp": 0.023,
+          "fovPunch": 1.7
         }
       }
-    )
+    ),
+    // AR (COD) factory = DEFAULT_CONFIG
+    'AR (COD)': structuredClone(DEFAULT_CONFIG)
   };
 }
 
