@@ -1,14 +1,15 @@
 # Handoff — repechage-recoil-experiment
 
-> 本项目保留的 handoff 文档。用户明确批准：作为“handoff 只放临时目录”规则的例外，提交进仓库。
+> 本项目保留的历史 handoff 文档；已归档到 `handoffs/`，请勿覆盖。
+> 创建：2026-12-02；最后更新：2026-12-03。
 
-- 日期：2026-12-03
+- 日期：2026-12-02 ~ 2026-12-03
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment（public）
 - 本机开发路径：`E:\stuff\gameDev\HTML\repechage`
 - 分支：`main`（跟踪 `origin/main`）
-- 代码提交：`8dbb10b` Apply latest tuned values to all presets；本 handoff 作为其后的提交加入并随本次 `main` 推送。
+- 代码提交：`8dbb10b` Apply latest tuned values to all presets；本 handoff 作为其后的提交加入。
 - 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）
-- 设计规范：`guidelines/design.md`（唯一事实；2.1 为 AR 出厂值，2.3 为五预设覆盖表）
+- 设计规范：`guidelines/design.md`（唯一事实；2.1 为 AR 出厂值，2.3 为六预设覆盖表）
 - 项目文档：`README.md`、`AGENTS.md`
 
 ## 当前状态

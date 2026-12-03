@@ -85,12 +85,12 @@ guidelines/design.md  # 当前实现设计（唯一事实）
 guidelines/fps.md     # 早期需求文档（历史参考）
 README.md             # 本文件
 AGENTS.md             # 给 AI / 自动化 agent 的项目约束
-handoff.final.md      # 当前阶段交接文档（新会话 / 新设备先读）
+handoffs/             # 历史 handoff（全部保留；命名与索引见 handoffs/README.md）
 ```
 
 ## 接手已有工作
 
-新会话或新设备先读 `handoff.final.md`：它记录当前状态、环境差异和下一步；需要时再按本文件的运行/部署步骤操作、按 `guidelines/design.md` 修改手感。
+handoff 不自动读取；需要时由用户指定 `handoffs/` 中的具体文件。运行 / 部署按本文件，设计事实按 `guidelines/design.md`。
 
 ## 注意
 
