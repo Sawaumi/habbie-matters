@@ -6,7 +6,7 @@
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment（public）
 - 本机开发路径：`E:\stuff\gameDev\HTML\repechage`
 - 分支：`main`（跟踪 `origin/main`）
-- 代码提交：`e2c0cf2` Add bob length parameter；本 handoff 作为其后的提交加入并随本次 `main` 推送。
+- 代码提交：`1970367` Add two rows of horizontally moving targets；本 handoff 作为其后的提交加入并随本次 `main` 推送。
 - 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）
 - 设计规范：`guidelines/design.md`（唯一事实；2.1 为 AR 出厂值，2.3 为五预设覆盖表）
 - 项目文档：`README.md`、`AGENTS.md`
@@ -14,13 +14,14 @@
 ## 当前状态
 
 - 单文件 WebGL FPS 原型；`index.html` 包含全部 HTML/CSS/JS，three@0.160.0 与 lil-gui@0.19.2 由 importmap 从 unpkg 加载。
-- 五套手感预设（面板顶部下拉）已写入用户最终调参值：
+- 六套手感预设（面板顶部下拉）已写入用户最终调参值：
   - `AK (CS)`：600 RPM、`adsMode toggle`、`adsLerpSpeed 15`、`hipBulletFollow 0.9`，强首发/后坐；
   - `AR (COD)`：840 RPM、`adsMode hold`、`curveStep 40`、更新后的水平后坐曲线；出厂值即 `DEFAULT_CONFIG`；
   - `AR (JE)`：650 RPM、移速 4.5、FOV 90/68、`hipBulletFollow 0.15`、独立纵向/水平后坐曲线；
   - `SMG (TTF2)`：900 RPM、低单发后坐、高机动、开启跟枪减抖；
   - `SMG (DL)`：820 RPM、较强枪模晃动、后坐介于 AR 与 TTF2 之间；
   - `SG (DL)`：240 RPM、重单发后坐、强枪模冲击的霰弹枪初值（`rpm` 可低至 0.1）。
+- 靶场新增两排左右往复移动靶（共 4 个）：z=-15 与 z=-25，每排 baseX=±5，正弦振幅 3.5m；z=-15 速度 1.1、z=-25 速度 1.0，同排反相。每帧更新 x 并调用 `group.updateMatrixWorld(true)`，移动中仍可正常命中。
 - 射速滑块：范围 `0.1 ~ 1200`，步长 `0.05`；数字框输入低于 0.1 会被钳制回 0.1。
 - Move 新增 `firingMovePenalty`（开火移速惩罚，%）、`firingMovePenaltyDuration`（持续 ms）与 `standHeight`（玩家高度）：
   - 每次 `fireShot()` 把 `firePenaltyTimer` 设为 `firingMovePenaltyDuration / 1000`，只刷新不叠加；计时结束自动退出惩罚，与是否按住左键无关；
@@ -60,6 +61,7 @@
 - 逐预设切换读取：AR 840/hold，AK 600/toggle，JE 650/FOV 90/68/walk 4.5，TTF2 900/hold，DL 820/hold，SG 240/FOV 100+52/walk 6.4/kickZ 0.12，均与代码一致。
 - Move 组读取到「开火移速惩罚 (%)」= 30、「开火惩罚持续 (ms)」= 250、「玩家高度」= 1.7；Viewmodel 读取到「步频长度 (倍率)」= 1。
 - 行为测试：auto 按住 1 发/帧；semi 按住不连发、排队 1 发后清除；`firing=true` 时累积后坐仍会回正；惩罚计时 0.5 → 0.4 → 0；惩罚速度 2.25 vs 正常 4.5（JE 4.5 的 50%）；pivot 实际值随 Δ 正确偏移。
+- 移动靶测试：`targets.length = 9`（5 静态 + 4 移动），移动排行 z=-15 / -25，baseX=±5；推进 1s 后 x 由 ±4.82 变为 ∓1.81 / ±3.25，body 世界矩阵 x 与 group x 一致。
 - 射速数字框输入 0.05 被钳制为 0.1；输入 0.15 保持 0.15。
 - Import All 测试：空剪贴板 → 弹窗；导入 bundle → 预设覆盖、active 切换、弹窗关闭；刷新后仍开屏 JE，且导入值保留；缺失的预设用出厂值补齐。
 - 预设切换 / 实时写回 / Reset / 本地持久化 / 旧 key 迁移 / 非本地 host 不持久化等机制保持正常。
