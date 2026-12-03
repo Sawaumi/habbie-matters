@@ -6,17 +6,18 @@
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment（public）
 - 本机开发路径：`E:\stuff\gameDev\HTML\repechage`
 - 分支：`main`（跟踪 `origin/main`）
-- 代码提交：`04fee65` Add four weapon feel presets with per-preset saving；本 handoff 作为其后的提交加入。
-- 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）；`04fee65` **未推送**。
+- 代码提交：`18b58f5` Add AR (JE) preset as a copy of AR (COD)（包含 `04fee65` / `0823522`）；本 handoff 作为其后的提交加入，并随本次 `main` 推送上线。
+- 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）。
 - 设计规范：`guidelines/design.md`（唯一事实；含 2.3 预设表）
 - 项目文档：`README.md`、`AGENTS.md`
 
 ## 当前状态
 
 - 单文件 WebGL FPS 原型；`index.html` 包含全部 HTML/CSS/JS，three@0.160.0 与 lil-gui@0.19.2 由 importmap 从 unpkg 加载。
-- 已新增四套手感预设，面板顶部下拉切换：
+- 已新增五套手感预设，面板顶部下拉切换：
   - `AK (CS)`：慢射速、强首发、明显后坐、移速偏慢；
   - `AR (COD)`：当前调好的手感，出厂值就是 `DEFAULT_CONFIG`；
+  - `AR (JE)`：暂时完整复制 `AR (COD)` 数据，后续独立调校；
   - `SMG (TTF2)`：高射速、低单发后坐、高机动、开启跟枪减抖；
   - `SMG (DL)`：中高射速、枪模晃动更强，后坐介于 AR 与 TTF2 之间。
 - 预设数据：
@@ -25,7 +26,7 @@
   - 任一控件 / 曲线变化都立即写回当前预设（内存）；本地开发同时写 localStorage；
   - 线上不持久化，但会话内切换仍保留各预设改动。
 - 本地存储：
-  - 主 key `repechage.presets.v1`：`{ version: 1, active, presets: { 四个预设: 完整 CONFIG } }`；
+  - 主 key `repechage.presets.v1`：`{ version: 1, active, presets: { 五个预设: 完整 CONFIG } }`；
   - 旧 key `repechage.config.v1` 仅用于迁移为 AR 初始值，首次保存后删除；
   - 仅在 `localhost` / `127.0.0.1` / `::1` 启用；其他 host 清除两个 key。
 - `Reset Preset` 只重置当前预设到其出厂值；`Copy Config JSON` 仍复制当前 `CONFIG`。
@@ -35,9 +36,10 @@
 
 用 headless Chrome（`--headless=new --dump-dom` + 临时注入测试脚本）在本地服务器验证，`browse` 扩展当时为 `paired-offline`：
 
-- 页面加载无 JS 异常，canvas 渲染，43 个滑块 + 预设下拉（4 项）齐全。
+- 页面加载无 JS 异常，canvas 渲染，43 个滑块 + 预设下拉（5 项）齐全。
 - 切换 `AK (CS)` → 修改 RPM → 切到 `AR` → 切回 `AK`：修改保留（实时存回预设）。
-- localStorage 写入四个预设与 `active`；切换后 `active` 正确。
+- `AR (JE)` 初始值与 `AR (COD)` 相同（RPM 650）；修改 JE 后切到 COD 再切回，JE 保留自己的修改。
+- localStorage 写入五个预设与 `active`；切换后 `active` 正确。
 - `Reset Preset` 恢复当前预设出厂值。
 - 刷新后恢复上次预设与调参（本地）。
 - 旧 `repechage.config.v1` 迁移为 AR 初始值成功（测试 RPM 800）。
@@ -47,9 +49,9 @@
 ## 继续开发
 
 - 手感调参闭环：切换预设 → 调整滑块/曲线 → 满意后 **Copy Config JSON** → 写回 `DEFAULT_CONFIG`（AR）或 `FACTORY_PRESETS` 对应项 → 本地验证 → 用户确认后再 commit / push `main`。
-- 三套新预设（AK / TTF2 / DL）的数值是按风格推导的初值，需要用户人工试玩后微调。
+- 四套新预设（AK / AR(JE) / TTF2 / DL）的数值初值需要用户人工试玩后微调；`AR (JE)` 目前刻意与 `AR (COD)` 相同。
 - 设计规范：`guidelines/design.md`；改行为/默认值前先更新它。
-- 不要擅自推送 `main`（push 即上线）。
+- `main` 已按用户本次要求推送；后续推送仍应逐次确认。
 
 ## 环境与坑
 
