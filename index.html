@@ -223,6 +223,7 @@ const DEFAULT_CONFIG = {
     walkSpeed: 6.5,          // m/s
     crouchSpeed: 3.2,        // m/s
     adsSpeedMult: 0.65,      // 开镜移速倍率
+    firingMovePenalty: 30,   // 开火时移速惩罚（减少的百分比，0-100）
     accel: 65.0,             // 起步加速度
     friction: 11.0,          // 地面摩擦力（高摩擦保证急停干脆）
     standHeight: 1.7,        // 站立相机高度
@@ -1682,6 +1683,7 @@ const fMove = gui.addFolder('Move (移动与身法)');
 fMove.add(CONFIG.move, 'walkSpeed', 3.0, 12.0, 0.5).name('站立移速');
 fMove.add(CONFIG.move, 'crouchSpeed', 1.5, 6.0, 0.2).name('下蹲移速');
 fMove.add(CONFIG.move, 'adsSpeedMult', 0.3, 1.0, 0.05).name('开镜移速倍率');
+fMove.add(CONFIG.move, 'firingMovePenalty', 0, 100, 5).name('开火移速惩罚 (%)');
 fMove.add(CONFIG.move, 'accel', 20, 120, 5).name('起步加速度');
 fMove.add(CONFIG.move, 'friction', 2.0, 20.0, 0.5).name('地面摩擦力');
 fMove.add(CONFIG.move, 'strafeTiltMax', 0.0, 0.06, 0.002).name('平移微倾幅度');
@@ -2328,8 +2330,10 @@ function update(dt) {
   pitchObject.rotation.x = THREE.MathUtils.clamp(pitchObject.rotation.x, -HALF_PI_LIMIT, HALF_PI_LIMIT);
 
   /* ---- 12.5 移动（Source 风格） ---- */
+  const firePenalty = Math.min(100, Math.max(0, CONFIG.move.firingMovePenalty || 0)) / 100;
   const maxSpeed = (crouching ? CONFIG.move.crouchSpeed : CONFIG.move.walkSpeed) *
-    (adsHeld ? CONFIG.move.adsSpeedMult : 1.0);
+    (adsHeld ? CONFIG.move.adsSpeedMult : 1.0) *
+    (firing ? 1 - firePenalty : 1.0);
 
   let speed = velocity.length();
   if (speed > 0.001) {

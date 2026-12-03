@@ -40,6 +40,7 @@ AR (COD) 的出厂默认（`DEFAULT_CONFIG`）：
     "walkSpeed": 6.5,
     "crouchSpeed": 3.2,
     "adsSpeedMult": 0.65,
+    "firingMovePenalty": 30,
     "accel": 65,
     "friction": 11,
     "standHeight": 1.7,
@@ -288,7 +289,7 @@ dPitch    =  frameDY * sens
 - 水平速度 `velocity (vx, vz)`：
   1. 摩擦：`drop = speed * friction * dt`，`newSpeed = max(0, speed - drop)`；
   2. 输入：`accel * dt` 沿 `wishDir` 累加（W/S 前后、A/D 左右，按 yaw 变换）；
-  3. 限速：`maxSpeed = (crouching ? crouchSpeed : walkSpeed) * (adsHeld ? adsSpeedMult : 1)`；
+  3. 限速：`maxSpeed = (crouching ? crouchSpeed : walkSpeed) * (adsHeld ? adsSpeedMult : 1) * (firing ? 1 - firingMovePenalty/100 : 1)`；`firingMovePenalty` 为 0–100 的百分比，仅按住左键（`firing = true`）时生效；
   4. 位移：`pos += velocity * dt`。
 - 无活动范围限制（已移除空气墙），玩家可以走出地板。
 - 下蹲高度：`yawObject.position.y` 向 `standHeight` / `crouchHeight` 指数插值，速率 `crouchLerpSpeed`。
@@ -498,7 +499,7 @@ raycaster.setFromCamera(rayTarget, camera)
 
 `new GUI({ title: '手感调参面板 (ESC解锁调节)', width: 320 })`；`maxHeight: 100vh`、纵向滚动；对 `pointerdown / mousedown / click / contextmenu / wheel` 阻止冒泡（**不拦截 mouseup**，否则滑块会黏住）。
 
-四个文件夹，共 **43 个滑块 + 1 个复选框 + 2 个下拉 + 1 个曲线编辑器**：
+四个文件夹，共 **44 个滑块 + 1 个复选框 + 2 个下拉 + 1 个曲线编辑器**：
 
 ### 预设（顶部，文件夹外）
 
@@ -565,6 +566,7 @@ raycaster.setFromCamera(rayTarget, camera)
 | `walkSpeed` | 站立移速 | 3.0 | 12.0 | 0.5 |
 | `crouchSpeed` | 下蹲移速 | 1.5 | 6.0 | 0.2 |
 | `adsSpeedMult` | 开镜移速倍率 | 0.3 | 1.0 | 0.05 |
+| `firingMovePenalty` | 开火移速惩罚 (%) | 0 | 100 | 5 |
 | `accel` | 起步加速度 | 20 | 120 | 5 |
 | `friction` | 地面摩擦力 | 2.0 | 20.0 | 0.5 |
 | `strafeTiltMax` | 平移微倾幅度 | 0.0 | 0.06 | 0.002 |
@@ -599,7 +601,7 @@ raycaster.setFromCamera(rayTarget, camera)
 推送前逐项确认，并更新本文件：
 
 1. 行为 / 参数 / 默认值是否与第 2.1 节一致；
-2. 面板滑块数量与范围是否与第 13 节一致（当前 43 滑块 + 1 复选框 + 2 下拉 + 曲线编辑器），四个预设是否与 2.3 节一致；
+2. 面板滑块数量与范围是否与第 13 节一致（当前 44 滑块 + 1 复选框 + 2 下拉 + 曲线编辑器），六个预设是否与 2.3 节一致；
 3. 新增或删除的交互、HUD、场景元素是否写入对应章节；
 4. 预设列表、localStorage key、迁移/合并规则与保存时机是否与第 2.2 / 2.3 节一致；
 5. `AGENTS.md` 的验证项是否仍成立（控制台无报错、canvas 正常、滑块齐全、预设可切换、交互符合本文件）。
