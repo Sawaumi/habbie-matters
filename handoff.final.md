@@ -6,7 +6,7 @@
 - 仓库：https://github.com/Sawaumi/repechage-recoil-experiment（public）
 - 本机开发路径：`E:\stuff\gameDev\HTML\repechage`
 - 分支：`main`（跟踪 `origin/main`）
-- 代码提交：`3bcc9de` Add firing movement speed penalty；本 handoff 作为其后的提交加入并随本次 `main` 推送。
+- 代码提交：`a631909` Add fire modes, pivot tuning, player height, and timed move penalty；本 handoff 作为其后的提交加入并随本次 `main` 推送。
 - 线上：https://sawaumi.github.io/repechage-recoil-experiment/ （GitHub Pages：`main` / 根目录）
 - 设计规范：`guidelines/design.md`（唯一事实；2.1 为 AR 出厂值，2.3 为五预设覆盖表）
 - 项目文档：`README.md`、`AGENTS.md`
@@ -22,7 +22,13 @@
   - `SMG (DL)`：820 RPM、较强枪模晃动、后坐介于 AR 与 TTF2 之间；
   - `SG (DL)`：240 RPM、重单发后坐、强枪模冲击的霰弹枪初值（`rpm` 可低至 0.1）。
 - 射速滑块：范围 `0.1 ~ 1200`，步长 `0.05`；数字框输入低于 0.1 会被钳制回 0.1。
-- Move 新增 `firingMovePenalty`（开火移速惩罚，%）：范围 0–100、默认 30；按住左键 `firing=true` 时，`maxSpeed` 额外乘以 `1 - penalty/100`，与下蹲 / 开镜倍率叠乘。
+- Move 新增 `firingMovePenalty`（开火移速惩罚，%）、`firingMovePenaltyDuration`（持续 ms）与 `standHeight`（玩家高度）：
+  - 每次 `fireShot()` 把 `firePenaltyTimer` 设为 `firingMovePenaltyDuration / 1000`，只刷新不叠加；计时结束自动退出惩罚，与是否按住左键无关；
+  - 惩罚期间 `maxSpeed` 乘以 `1 - penalty/100`，与下蹲 / 开镜倍率叠乘。
+- Recoil 新增 `fireMode` 下拉：`auto` 按住连发，`semi` 每次点击只发一发（`semiShotQueued`）；SG (DL) 默认 semi。
+- 后坐回正只由 `timeSinceLastShot > recoveryDelay` 启动，不再检查 `firing`；按住左键不会阻止回正。
+- Viewmodel 新增「后坐力旋转中心 (Pivot Δ)」子组：`pivotX/Y/Z`（±0.3m，默认 0），实际旋转轴 = `(0,0.002,-0.29) + (pivotX,pivotY,pivotZ)`。
+- 当前面板：49 个滑块 + 1 复选框 + 3 下拉（预设 / fireMode / adsMode）+ 曲线编辑器。
 - 预设机制：
   - `PRESET_LABELS` / `FACTORY_PRESETS` / `PRESETS` / `activePreset`；
   - 切换时先把当前 `CONFIG` 快照存回原预设，再深拷贝目标预设进 `CONFIG`，刷新 GUI、全息外圈与曲线编辑器；
@@ -48,10 +54,11 @@
 
 用 headless Chrome（临时副本 + DOM 测试脚本）验证：
 
-- 页面加载无 JS 异常，44 个滑块 + 6 项预设下拉 + 4 个底部按钮（Reset / Copy / Export All / Import All）齐全。
+- 页面加载无 JS 异常，49 个滑块 + 3 个下拉（预设 / fireMode / adsMode）+ 4 个底部按钮（Reset / Copy / Export All / Import All）齐全。
 - 无本地存储时开屏选中 `AR (JE)`，读取值 650 RPM / FOV 90+68 / walk 4.5；加载已有预设参数时仍开屏 JE。
 - 逐预设切换读取：AR 840/hold，AK 600/toggle，JE 650/FOV 90/68/walk 4.5，TTF2 900/hold，DL 820/hold，SG 240/FOV 100+52/walk 6.4/kickZ 0.12，均与代码一致。
-- Move 组读取到「开火移速惩罚 (%)」= 30，滑块总数 44。
+- Move 组读取到「开火移速惩罚 (%)」= 30、「开火惩罚持续 (ms)」= 250、「玩家高度」= 1.7。
+- 行为测试：auto 按住 1 发/帧；semi 按住不连发、排队 1 发后清除；`firing=true` 时累积后坐仍会回正；惩罚计时 0.5 → 0.4 → 0；惩罚速度 2.25 vs 正常 4.5（JE 4.5 的 50%）；pivot 实际值随 Δ 正确偏移。
 - 射速数字框输入 0.05 被钳制为 0.1；输入 0.15 保持 0.15。
 - Import All 测试：空剪贴板 → 弹窗；导入 bundle → 预设覆盖、active 切换、弹窗关闭；刷新后仍开屏 JE，且导入值保留；缺失的预设用出厂值补齐。
 - 预设切换 / 实时写回 / Reset / 本地持久化 / 旧 key 迁移 / 非本地 host 不持久化等机制保持正常。
